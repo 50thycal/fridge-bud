@@ -8,8 +8,11 @@ import {
   toggleGroceryItem,
   removeGroceryItem,
   clearCheckedGroceryItems,
+  getMealPatterns,
 } from '@/lib/storage';
 import { deriveGrocerySuggestions } from '@/lib/matching';
+import { householdMealPatterns } from '@/data/meal-patterns';
+import { suggestionPatterns } from '@/lib/catalog-meals';
 
 export function useGrocery(inventory: InventoryItem[]) {
   const [items, setItems] = useState<GroceryItem[]>([]);
@@ -63,7 +66,7 @@ export function useGrocery(inventory: InventoryItem[]) {
 
   // Get derived suggestions
   const suggestions = useCallback(() => {
-    return deriveGrocerySuggestions(inventory);
+    return deriveGrocerySuggestions(inventory, suggestionPatterns(householdMealPatterns, getMealPatterns()));
   }, [inventory]);
 
   // Sorted items (unchecked first, then by priority)

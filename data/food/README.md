@@ -26,6 +26,17 @@ The older Mediterranean pattern remains for matching compatibility, with its gre
 
 Sauces and seasonings need variant decisions: do not require both purchased pesto/tzatziki/dressing and their homemade subingredients, or both a seasoning mix and its individual spices. Ingredient review does not create inventory, a meal plan, or a grocery order. A future planner must account for these decisions and servings/quantities before generating purchase amounts.
 
+## How the app matches Meals V2
+
+The app derives a matchable meal from each entry in the active collection on every build (`src/lib/catalog-meals.ts`); nothing is copied into device storage, so a merged audit reaches every device after deploy.
+
+- Confirmed, non-optional ingredients are **required**: they decide whether a meal is ready, one ingredient away, or needs shopping, and only they become grocery suggestions.
+- `draft` ingredients and pantry staples (salt, black pepper, olive oil, water) add to the score and are listed as "not yet confirmed"; they never block a meal or reach the grocery list.
+- `optional` ingredients are upgrades.
+- When an entry has an explicit `ingredients` list, it replaces any legacy `pattern` template for matching.
+
+Confirming an ingredient during the audit therefore changes matching directly. Until a meal's audit confirms its main ingredients, it can show as ready from only the few confirmed items.
+
 ## What has been recovered
 
 17 built-in meal patterns were copied without losing ingredient alternatives, tags, effort, meal types, or subcomponents from `src/data/meal-patterns.ts` at commit `bb0fbdaa27dd4bf647f7c4401869b3a3688ba58d`.

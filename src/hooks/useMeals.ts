@@ -1,75 +1,46 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { InventoryItem, MealOpportunity, MealPattern } from '@/lib/types';
-import { defaultMealPatterns } from '@/data/meal-patterns';
-import { getMealPatterns, arePatternsInitialized, saveMealPatterns, markPatternsInitialized } from '@/lib/storage';
-import {
-  calculateOpportunities,
-  getReadyMeals,
-  getAlmostReady,
-  getMealsThatUseAgingItems,
-} from '@/lib/matching';
+import { householdMealPatterns } from '@/data/meal-patterns';
+import { deviceMealPatterns, suggestionPatterns } from '@/lib/catalog-meals';
+import { calculateOpportunities } from '@/lib/matching';
 
-export function useMeals(inventory: InventoryItem[]) {
-  const [patterns, setPatterns] = useState<MealPattern[]>([]);
+// devicePatterns comes from useMealPatterns() so edits in the meal library are
+// reflected in suggestions immediately.
+export function useMeals(inventory: InventoryItem[], devicePatterns: MealPattern[]) {
+  // Household meals (Meals V2 from the shared catalog), ranked.
+  const household = useMemo(
+    () => calculateOpportunities(inventory, householdMealPatterns),
+    [inventory]
+  );
 
-  // Load patterns on mount, initialize with defaults if first time
-  useEffect(() => {
-    if (!arePatternsInitialized()) {
-      // First time - initialize with default patterns (assign unique IDs)
-      const initialPatterns = defaultMealPatterns.map((pattern, index) => ({
-        ...pattern,
-        id: `init-${Date.now()}-${index}`,
-      }));
-      saveMealPatterns(initialPatterns);
-      markPatternsInitialized();
-      setPatterns(initialPatterns);
-    } else {
-      setPatterns(getMealPatterns());
-    }
-  }, []);
+  // Other meals stored only on this device (old templates and custom meals).
+  const device = useMemo(
+    () => calculateOpportunities(inventory, deviceMealPatterns(householdMealPatterns, devicePatterns)),
+    [inventory, devicePatterns]
+  );
 
-  // Calculate all opportunities
-  const opportunities = useMemo(() => {
-    return calculateOpportunities(inventory, patterns);
-  }, [inventory, patterns]);
+  // Home-screen pool: household meals plus meals created on this device.
+  const pool = useMemo(
+    () => calculateOpportunities(inventory, suggestionPatterns(householdMealPatterns, devicePatterns)),
+    [inventory, devicePatterns]
+  );
 
-  // Get ready meals
-  const ready = useMemo(() => {
-    return getReadyMeals(inventory, patterns);
-  }, [inventory, patterns]);
-
-  // Get almost ready meals
-  const almostReady = useMemo(() => {
-    return getAlmostReady(inventory, patterns);
-  }, [inventory, patterns]);
-
-  // Get meals that use aging items
-  const usesAging = useMemo(() => {
-    return getMealsThatUseAgingItems(inventory, patterns);
-  }, [inventory, patterns]);
-
-  // Get top suggestions (ready + prioritize aging items)
   const topSuggestions = useMemo((): MealOpportunity[] => {
-    // First, ready meals that use aging items
+    const ready = pool.filter(o => o.frictionLevel === 'ready');
     const agingReady = ready.filter(o => o.usesAgingItems.length > 0);
-
-    // Then other ready meals
     const otherReady = ready.filter(o => o.usesAgingItems.length === 0);
-
-    // Then almost ready that use aging
-    const agingAlmost = almostReady.filter(o => o.usesAgingItems.length > 0);
-
+    const agingAlmost = pool.filter(o => o.frictionLevel === 'oneAway' && o.usesAgingItems.length > 0);
     return [...agingReady, ...otherReady, ...agingAlmost].slice(0, 5);
-  }, [ready, almostReady]);
+  }, [pool]);
 
   return {
-    opportunities,
-    ready,
-    almostReady,
-    usesAging,
+    household,
+    device,
+    ready: household.filter(o => o.frictionLevel === 'ready'),
+    almostReady: household.filter(o => o.frictionLevel === 'oneAway'),
     topSuggestions,
-    readyCount: ready.length,
+    readyCount: pool.filter(o => o.frictionLevel === 'ready').length,
   };
 }

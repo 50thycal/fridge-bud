@@ -14,13 +14,15 @@ import { AddMealSheet } from '@/components/meals/AddMealSheet';
 import { EditMealSheet } from '@/components/meals/EditMealSheet';
 import { MealPatternCard } from '@/components/meals/MealPatternCard';
 import { MealOpportunity, MealPattern, IngredientSlot, ComponentStatus } from '@/lib/types';
+import { householdMealPatterns } from '@/data/meal-patterns';
+import { inferCategory } from '@/lib/catalog-meals';
 
 type ViewMode = 'suggestions' | 'library';
 
 export default function MealsPage() {
   const { items } = useInventory();
-  const { ready, almostReady, opportunities } = useMeals(items);
   const { patterns, add, update, remove } = useMealPatterns();
+  const { household, device, ready } = useMeals(items, patterns);
   const { add: addToGrocery } = useGrocery(items);
 
   const [viewMode, setViewMode] = useState<ViewMode>('suggestions');
@@ -32,7 +34,7 @@ export default function MealsPage() {
       const itemName = slot.specificItems?.[0] || slot.role;
       addToGrocery(
         itemName,
-        slot.acceptedCategories?.[0] || 'other',
+        slot.acceptedCategories?.[0] || inferCategory(itemName) || 'other',
         `For ${mealName}`,
         'opportunity'
       );
@@ -50,7 +52,7 @@ export default function MealsPage() {
               <p className="text-zinc-500 mt-1">
                 {viewMode === 'suggestions'
                   ? `${ready.length} ready now`
-                  : `${patterns.length} meals`}
+                  : `${householdMealPatterns.length} household · ${patterns.length} on this device`}
               </p>
             </div>
             <Button onClick={() => setShowAddSheet(true)} size="md">
@@ -88,14 +90,13 @@ export default function MealsPage() {
       <div className="p-4 space-y-6">
         <Link href="/food" className="block rounded-xl border border-green-800 p-4 text-green-300">
           Open our shared food catalog →
-          <span className="block text-sm text-zinc-400 mt-1">Edits below are local drafts. Export them from the catalog page to save them through GitHub.</span>
+          <span className="block text-sm text-zinc-400 mt-1">Household meals come from the catalog. Meals added or edited here are drafts on this device; export them from the catalog page to save them through GitHub.</span>
         </Link>
         {viewMode === 'suggestions' ? (
           <SuggestionsView
             items={items}
-            ready={ready}
-            almostReady={almostReady}
-            opportunities={opportunities}
+            household={household}
+            device={device}
             onAddMissingToGrocery={handleAddMissingToGrocery}
           />
         ) : (
@@ -132,17 +133,17 @@ export default function MealsPage() {
 // Suggestions View Component
 function SuggestionsView({
   items,
-  ready,
-  almostReady,
-  opportunities,
+  household,
+  device,
   onAddMissingToGrocery,
 }: {
   items: unknown[];
-  ready: MealOpportunity[];
-  almostReady: MealOpportunity[];
-  opportunities: MealOpportunity[];
+  household: MealOpportunity[];
+  device: MealOpportunity[];
   onAddMissingToGrocery: (missing: IngredientSlot[], mealName: string) => void;
 }) {
+  const [showDevice, setShowDevice] = useState(false);
+
   if (items.length === 0) {
     return (
       <div className="text-center py-12">
@@ -152,6 +153,8 @@ function SuggestionsView({
     );
   }
 
+  const deviceUsable = device.filter(o => o.frictionLevel !== 'needsShopping');
+
   return (
     <>
       {/* Swipe hint */}
@@ -159,69 +162,70 @@ function SuggestionsView({
         Swipe right to add missing ingredients to grocery list
       </p>
 
-      {/* Ready Now */}
-      {ready.length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold text-green-500 mb-3">
-            Ready Now
-          </h2>
-          <div className="space-y-3">
-            {ready.map((opportunity) => (
-              <MealOpportunityCard
-                key={opportunity.pattern.id}
-                opportunity={opportunity}
-                onAddToGrocery={() => onAddMissingToGrocery(opportunity.missing, opportunity.pattern.name)}
-              />
-            ))}
-          </div>
-        </section>
+      <OpportunitySections opportunities={household} onAddMissingToGrocery={onAddMissingToGrocery} />
+
+      {household.length > 0 && household.every(o => o.frictionLevel === 'needsShopping') && (
+        <div className="text-center py-6">
+          <p className="text-zinc-500 text-lg mb-2">No household meals ready</p>
+          <p className="text-zinc-600">Add more items to your inventory</p>
+        </div>
       )}
 
-      {/* Almost Ready */}
-      {almostReady.length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold text-yellow-500 mb-3">
-            One Ingredient Away
-          </h2>
-          <div className="space-y-3">
-            {almostReady.map((opportunity) => (
-              <MealOpportunityCard
-                key={opportunity.pattern.id}
-                opportunity={opportunity}
-                onAddToGrocery={() => onAddMissingToGrocery(opportunity.missing, opportunity.pattern.name)}
-              />
-            ))}
-          </div>
+      {device.length > 0 && (
+        <section className="pt-2 border-t border-zinc-800">
+          <button
+            onClick={() => setShowDevice(v => !v)}
+            className="w-full flex justify-between items-center py-3 text-left text-zinc-400"
+          >
+            <span className="font-semibold">
+              Other meals on this device ({deviceUsable.length} ready or close)
+            </span>
+            <span>{showDevice ? '▾' : '▸'}</span>
+          </button>
+          {showDevice && (
+            <div className="space-y-6">
+              <OpportunitySections opportunities={device} onAddMissingToGrocery={onAddMissingToGrocery} />
+            </div>
+          )}
         </section>
       )}
+    </>
+  );
+}
 
-      {/* Need Shopping */}
-      {opportunities.filter(o => o.frictionLevel === 'needsShopping').length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold text-zinc-500 mb-3">
-            Need Shopping
-          </h2>
-          <div className="space-y-3">
-            {opportunities
-              .filter(o => o.frictionLevel === 'needsShopping')
-              .slice(0, 5)
-              .map((opportunity) => (
+function OpportunitySections({
+  opportunities,
+  onAddMissingToGrocery,
+}: {
+  opportunities: MealOpportunity[];
+  onAddMissingToGrocery: (missing: IngredientSlot[], mealName: string) => void;
+}) {
+  const sections: { level: MealOpportunity['frictionLevel']; title: string; color: string; limit?: number }[] = [
+    { level: 'ready', title: 'Ready Now', color: 'text-green-500' },
+    { level: 'oneAway', title: 'One Ingredient Away', color: 'text-yellow-500' },
+    { level: 'needsShopping', title: 'Need Shopping', color: 'text-zinc-500', limit: 5 },
+  ];
+
+  return (
+    <>
+      {sections.map(({ level, title, color, limit }) => {
+        const list = opportunities.filter(o => o.frictionLevel === level).slice(0, limit);
+        if (list.length === 0) return null;
+        return (
+          <section key={level}>
+            <h2 className={`text-lg font-semibold ${color} mb-3`}>{title}</h2>
+            <div className="space-y-3">
+              {list.map((opportunity) => (
                 <MealOpportunityCard
                   key={opportunity.pattern.id}
                   opportunity={opportunity}
                   onAddToGrocery={() => onAddMissingToGrocery(opportunity.missing, opportunity.pattern.name)}
                 />
               ))}
-          </div>
-        </section>
-      )}
-
-      {ready.length === 0 && almostReady.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-zinc-500 text-lg mb-2">No meals available</p>
-          <p className="text-zinc-600">Add more items to your inventory</p>
-        </div>
-      )}
+            </div>
+          </section>
+        );
+      })}
     </>
   );
 }
@@ -243,10 +247,35 @@ function LibraryView({
         Swipe left to delete • Swipe right to edit
       </p>
 
-      {/* All Meals */}
+      {/* Household meals (read-only, from the shared catalog) */}
+      <section>
+        <h2 className="text-lg font-semibold text-zinc-400 mb-1">
+          Household meals ({householdMealPatterns.length})
+        </h2>
+        <p className="text-xs text-zinc-600 mb-3">From the shared catalog. Change these through a catalog update.</p>
+        <div className="space-y-2">
+          {householdMealPatterns.map((pattern) => (
+            <Link
+              key={pattern.id}
+              href="/food"
+              className="flex justify-between items-center bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3"
+            >
+              <div>
+                <div className="font-medium text-white">{pattern.name}</div>
+                <div className="text-xs text-zinc-500 capitalize">
+                  {[pattern.preparedBy, ...pattern.mealTypes.map(t => (t === 'dinner' ? 'supper' : t))].filter(Boolean).join(' · ')}
+                </div>
+              </div>
+              {pattern.auditStatus === 'needs-audit' && <AuditBadge />}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Device meals (editable local drafts) */}
       <section>
         <h2 className="text-lg font-semibold text-zinc-400 mb-3">
-          All Meals ({patterns.length})
+          On this device ({patterns.length})
         </h2>
         <div className="space-y-3">
           {patterns.map((pattern) => (
@@ -272,6 +301,9 @@ function MealOpportunityCard({
   onAddToGrocery: () => void;
 }) {
   const { pattern, score, satisfied, missing, usesAgingItems, frictionLevel, componentStatuses } = opportunity;
+  const unconfirmedMissing = pattern.flexibleSlots.filter(
+    slot => slot.certainty === 'draft' && !satisfied.some(s => s.slot === slot)
+  );
   const [swipeX, setSwipeX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const [showAdded, setShowAdded] = useState(false);
@@ -377,8 +409,14 @@ function MealOpportunityCard({
         className="relative w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 select-none cursor-grab active:cursor-grabbing"
       >
         <div className="flex justify-between items-start mb-2">
-          <h3 className="font-semibold text-lg text-white">{pattern.name}</h3>
+          <div>
+            <h3 className="font-semibold text-lg text-white">{pattern.name}</h3>
+            {pattern.preparedBy && (
+              <div className="text-xs text-zinc-500">{pattern.preparedBy} cooks</div>
+            )}
+          </div>
           <div className="flex items-center gap-2">
+            {pattern.auditStatus === 'needs-audit' && <AuditBadge />}
             {showAdded && (
               <span className="text-xs text-green-400 animate-pulse">Added!</span>
             )}
@@ -420,6 +458,16 @@ function MealOpportunityCard({
           </div>
         )}
 
+        {/* Draft ingredients from the catalog audit: shown, never required */}
+        {unconfirmedMissing.length > 0 && (
+          <div className="mb-2">
+            <span className="text-xs text-zinc-600 uppercase tracking-wide">Not yet confirmed: </span>
+            <span className="text-sm text-zinc-500">
+              {unconfirmedMissing.map(s => s.role).join(', ')}
+            </span>
+          </div>
+        )}
+
         {/* Uses aging items callout */}
         {usesAgingItems.length > 0 && (
           <div className="mt-2 text-xs text-green-400">
@@ -443,9 +491,11 @@ function MealOpportunityCard({
               {tag}
             </span>
           ))}
-          <span className="text-xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded capitalize">
-            {pattern.effort}
-          </span>
+          {pattern.effort && (
+            <span className="text-xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded capitalize">
+              {pattern.effort}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -478,3 +528,14 @@ function ComponentStatusBadge({ status }: { status: ComponentStatus }) {
   );
 }
 
+
+function AuditBadge() {
+  return (
+    <span
+      className="text-xs text-amber-300/80 bg-amber-900/30 px-2 py-0.5 rounded whitespace-nowrap"
+      title="Ingredient list awaiting Calvin's audit. Only confirmed ingredients decide readiness."
+    >
+      Audit pending
+    </span>
+  );
+}

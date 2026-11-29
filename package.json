@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "validate:food": "node scripts/validate-food.mjs",
-    "test:food": "node --test scripts/food.test.mjs",
+    "test:food": "node --test scripts/food.test.mjs scripts/meal-matching.test.mjs",
     "prebuild": "npm run validate:food"
   },
   "dependencies": {

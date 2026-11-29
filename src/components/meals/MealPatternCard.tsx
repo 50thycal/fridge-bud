@@ -152,9 +152,11 @@ export function MealPatternCard({ pattern, onEdit, onDelete }: MealPatternCardPr
               {type}
             </span>
           ))}
-          <span className="text-xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded capitalize">
-            {pattern.effort}
-          </span>
+          {pattern.effort && (
+            <span className="text-xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded capitalize">
+              {pattern.effort}
+            </span>
+          )}
         </div>
       </div>
     </div>
