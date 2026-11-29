@@ -1,14 +1,11 @@
-import { InventoryItem, MealPattern, MealOpportunity, IngredientSlot, MealComponent, ComponentStatus } from './types';
-import { defaultMealPatterns } from '@/data/meal-patterns';
+import type { InventoryItem, MealPattern, MealOpportunity, IngredientSlot, MealComponent, ComponentStatus } from './types';
+import { itemMatchesIngredient } from './ingredient-match';
 
 // Check if an inventory item satisfies a slot
-function itemSatisfiesSlot(item: InventoryItem, slot: IngredientSlot): boolean {
-  // Check specific items first
+export function itemSatisfiesSlot(item: InventoryItem, slot: IngredientSlot): boolean {
+  // Check specific items first (any one of them satisfies the slot)
   if (slot.specificItems && slot.specificItems.length > 0) {
-    return slot.specificItems.some(name =>
-      item.name.toLowerCase().includes(name.toLowerCase()) ||
-      name.toLowerCase().includes(item.name.toLowerCase())
-    );
+    return slot.specificItems.some(name => itemMatchesIngredient(name, item.name));
   }
 
   // Check categories
@@ -91,7 +88,7 @@ function calculateComponentStatus(
 // Calculate meal opportunities
 export function calculateOpportunities(
   inventory: InventoryItem[],
-  patterns: MealPattern[] = defaultMealPatterns
+  patterns: MealPattern[]
 ): MealOpportunity[] {
   const agingItems = getAgingItems(inventory);
   const opportunities: MealOpportunity[] = [];
@@ -191,7 +188,7 @@ export function calculateOpportunities(
 // Get meals that are ready to make now
 export function getReadyMeals(
   inventory: InventoryItem[],
-  patterns?: MealPattern[]
+  patterns: MealPattern[]
 ): MealOpportunity[] {
   return calculateOpportunities(inventory, patterns).filter(o => o.frictionLevel === 'ready');
 }
@@ -199,7 +196,7 @@ export function getReadyMeals(
 // Get meals that are one ingredient away
 export function getAlmostReady(
   inventory: InventoryItem[],
-  patterns?: MealPattern[]
+  patterns: MealPattern[]
 ): MealOpportunity[] {
   return calculateOpportunities(inventory, patterns).filter(o => o.frictionLevel === 'oneAway');
 }
@@ -207,7 +204,7 @@ export function getAlmostReady(
 // Get meals that would use aging items
 export function getMealsThatUseAgingItems(
   inventory: InventoryItem[],
-  patterns?: MealPattern[]
+  patterns: MealPattern[]
 ): MealOpportunity[] {
   return calculateOpportunities(inventory, patterns)
     .filter(o => o.usesAgingItems.length > 0 && o.frictionLevel !== 'needsShopping')
@@ -215,12 +212,14 @@ export function getMealsThatUseAgingItems(
 }
 
 // Derive grocery suggestions based on patterns and inventory
-export function deriveGrocerySuggestions(inventory: InventoryItem[]): Array<{
+// Only required slots count as missing, so unconfirmed (draft) catalog
+// ingredients never become grocery suggestions.
+export function deriveGrocerySuggestions(inventory: InventoryItem[], patterns: MealPattern[]): Array<{
   name: string;
   reason: string;
   enablesMeals: string[];
 }> {
-  const opportunities = calculateOpportunities(inventory);
+  const opportunities = calculateOpportunities(inventory, patterns);
   const suggestions: Map<string, { reason: string; enablesMeals: string[] }> = new Map();
 
   // Look at meals that are one ingredient away

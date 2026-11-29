@@ -2,35 +2,22 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { MealPattern } from '@/lib/types';
-import { defaultMealPatterns } from '@/data/meal-patterns';
 import {
   getMealPatterns,
-  saveMealPatterns,
   addMealPattern,
   updateMealPattern,
   removeMealPattern,
-  arePatternsInitialized,
-  markPatternsInitialized,
 } from '@/lib/storage';
 
 export function useMealPatterns() {
   const [patterns, setPatterns] = useState<MealPattern[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load patterns on mount, initialize with defaults if first time
+  // Device meals live in localStorage. Household meals come from the shared
+  // catalog (see useMeals), so new devices are no longer seeded with templates;
+  // devices seeded earlier keep their copies as local drafts.
   useEffect(() => {
-    if (!arePatternsInitialized()) {
-      // First time - initialize with default patterns (assign unique IDs)
-      const initialPatterns = defaultMealPatterns.map((pattern, index) => ({
-        ...pattern,
-        id: `init-${Date.now()}-${index}`,
-      }));
-      saveMealPatterns(initialPatterns);
-      markPatternsInitialized();
-      setPatterns(initialPatterns);
-    } else {
-      setPatterns(getMealPatterns());
-    }
+    setPatterns(getMealPatterns());
     setLoading(false);
   }, []);
 

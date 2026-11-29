@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useInventory } from '@/hooks/useInventory';
 import { useMeals } from '@/hooks/useMeals';
+import { useMealPatterns } from '@/hooks/useMealPatterns';
 import { useGrocery } from '@/hooks/useGrocery';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -16,7 +17,8 @@ import { exportData } from '@/lib/storage';
 export default function HomePage() {
   const [showSyncSheet, setShowSyncSheet] = useState(false);
   const { items: inventory, getUrgent } = useInventory();
-  const { topSuggestions, readyCount } = useMeals(inventory);
+  const { patterns: devicePatterns } = useMealPatterns();
+  const { topSuggestions, readyCount } = useMeals(inventory, devicePatterns);
   const { uncheckedCount } = useGrocery(inventory);
   const urgentItems = getUrgent();
 
@@ -105,6 +107,7 @@ export default function HomePage() {
                       <div className="font-semibold text-white">{opportunity.pattern.name}</div>
                       <div className="text-sm text-zinc-400">
                         {opportunity.satisfied.length} ingredients ready
+                        {opportunity.pattern.preparedBy && ` · ${opportunity.pattern.preparedBy} cooks`}
                       </div>
                     </div>
                     <Badge

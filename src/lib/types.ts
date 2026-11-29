@@ -43,6 +43,9 @@ export interface IngredientSlot {
   acceptedCategories?: IngredientCategory[];
   specificItems?: string[]; // specific item names that satisfy this slot
   optional: boolean;
+  // Catalog meals only: whether Calvin confirmed this ingredient during the audit.
+  // Draft ingredients never block readiness or create grocery suggestions.
+  certainty?: 'confirmed' | 'draft';
 }
 
 // Meal Component - a sub-recipe like a dressing, marinade, or sauce
@@ -61,9 +64,14 @@ export interface MealPattern {
   flexibleSlots: IngredientSlot[];
   optionalUpgrades: IngredientSlot[];
   components?: MealComponent[]; // optional sub-recipes (dressings, marinades, sauces)
-  effort: EffortLevel;
+  effort?: EffortLevel; // unknown for household meals that have not recorded it
   mealTypes: MealType[];
   tags: string[];
+  // 'catalog': derived from data/food/catalog.json at build time (read-only in the app).
+  // 'device': stored in this browser's localStorage (local draft). Absent means device.
+  origin?: 'catalog' | 'device';
+  preparedBy?: 'Calvin' | 'Zoe';
+  auditStatus?: 'needs-audit' | 'approved';
 }
 
 // Component Status - tracks whether a sub-recipe can be made

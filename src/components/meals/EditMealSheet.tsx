@@ -39,7 +39,7 @@ const commonTags = ['quick', 'healthy', 'comfort', 'easy', 'filling', 'light', '
 export function EditMealSheet({ pattern, onUpdate, onDelete, onClose }: EditMealSheetProps) {
   const [name, setName] = useState(pattern.name);
   const [description, setDescription] = useState(pattern.description || '');
-  const [effort, setEffort] = useState<EffortLevel>(pattern.effort);
+  const [effort, setEffort] = useState<EffortLevel>(pattern.effort ?? 'moderate');
   const [mealTypes, setMealTypes] = useState<MealType[]>(pattern.mealTypes);
   const [tags, setTags] = useState<string[]>(pattern.tags);
   const [requiredSlots, setRequiredSlots] = useState<IngredientSlot[]>(pattern.requiredSlots);
