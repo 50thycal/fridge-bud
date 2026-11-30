@@ -9,6 +9,7 @@
 - **Sync:** both phones read and write. Changes merge per item on the server (newest edit wins, deletions kept as tombstones for 30 days); see `src/lib/sync-merge.ts`.
 - **Voice:** runs on the phone (built-in speech recognition plus a keyword parser, typed fallback). No AI model or API key.
 - **Adding food:** voice/typing, quick-add tiles, checking items off the grocery list (adds or tops up the inventory, undoable), and Inventory → "List / photo" (paste any list or receipt; or copy a photo prompt to ChatGPT and paste its reply). Home → "Copy for ChatGPT" exports inventory and meals for brainstorming. ChatGPT is used by the person, never called by the app.
+- **Spoilage:** `src/data/shelf-life.json` (USDA FoodKeeper-based, see `shelf-life.SOURCES.md`) gives storage windows and the best place for ~95 foods. Freshness is estimated from the last purchase (`boughtAt`) and location; cards show "Use within N days"/"Probably past its best" with Still good / Tossed. A worse manual freshness always wins.
 - **Food catalog:** the repository also owns recipes and food ideas. Read `AGENTS.md` and `data/food/README.md` first. `data/food/catalog.json` on main is authoritative for food conversations; `/food` displays it; "What can I make?" matches against its active Meals V2 list. Local meal editor changes are drafts until saved through a catalog PR.
 
 Sections below are the original north star. Where they mention a fridge iPad, read "the household's phones".

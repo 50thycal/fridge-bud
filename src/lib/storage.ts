@@ -2,6 +2,7 @@ import { HouseholdState, InventoryItem, GroceryItem, MealLog, MealPattern } from
 import { isLive, mergeStates, sameContent } from './sync-merge';
 import { itemMatchesIngredient } from './ingredient-match';
 import { commonItems } from '../data/common-items';
+import { effectiveFreshness, estimateSpoilage, findShelfLife } from './shelf-life';
 import type { IngredientCategory, StorageLocation } from './types';
 
 const STORAGE_KEY = 'fridgebud_state';
@@ -415,7 +416,9 @@ export function addInventoryItem(item: Omit<InventoryItem, 'id' | 'addedAt' | 'u
     id: generateId(),
     addedAt: now,
     updatedAt: now,
+    boughtAt: now,
   };
+  delete newItem.spoilage;
 
   state.inventory.push(newItem);
   saveState(state);
@@ -432,11 +435,12 @@ export function updateInventoryItem(id: string, updates: Partial<InventoryItem>)
 
   if (index === -1) return null;
 
-  state.inventory[index] = {
-    ...state.inventory[index],
-    ...updates,
-    updatedAt: Date.now(),
-  };
+  const now = Date.now();
+  const next: InventoryItem = { ...state.inventory[index], ...updates, updatedAt: now };
+  delete next.spoilage; // computed on read, never stored
+  // Marking something fresh/good by hand means someone just checked it.
+  if (updates.freshness === 'fresh' || updates.freshness === 'good') next.stillGoodAt = now;
+  state.inventory[index] = next;
 
   saveState(state);
   return state.inventory[index];
@@ -456,7 +460,33 @@ export function removeInventoryItem(id: string): boolean {
 }
 
 export function getInventoryItems(): InventoryItem[] {
-  return getState().inventory.filter(isLive);
+  const now = Date.now();
+  return getState().inventory.filter(isLive).map(item => {
+    const spoilage = estimateSpoilage(item, now);
+    return { ...item, spoilage, freshness: effectiveFreshness(item, spoilage) };
+  });
+}
+
+// Someone looked at an item flagged as past its best and it's fine.
+export function markStillGood(id: string): boolean {
+  const state = getState();
+  const item = state.inventory.find(inv => inv.id === id && isLive(inv));
+  if (!item) return false;
+  const now = Date.now();
+  Object.assign(item, { stillGoodAt: now, updatedAt: now });
+  saveState(state);
+  return true;
+}
+
+// Bought again (restock): spoilage counts from today.
+export function restockInventoryItem(id: string): boolean {
+  const state = getState();
+  const item = state.inventory.find(inv => inv.id === id && isLive(inv));
+  if (!item) return false;
+  const now = Date.now();
+  Object.assign(item, { quantity: 'plenty', freshness: 'fresh', boughtAt: now, updatedAt: now });
+  saveState(state);
+  return true;
 }
 
 // =============================================================================
@@ -521,13 +551,14 @@ export function toggleGroceryItem(id: string): boolean {
         itemId: existing.id,
         created: false,
         location: existing.location,
-        previous: { quantity: existing.quantity, freshness: existing.freshness },
+        previous: { quantity: existing.quantity, freshness: existing.freshness, boughtAt: existing.boughtAt ?? existing.addedAt },
       };
-      Object.assign(existing, { quantity: 'plenty', freshness: 'fresh', updatedAt: now });
+      Object.assign(existing, { quantity: 'plenty', freshness: 'fresh', boughtAt: now, updatedAt: now });
     } else {
       const known = commonItems.find(common => sameFood(item.name, common.name));
-      const category = item.category !== 'other' ? item.category : known?.category ?? 'other';
-      const location = known?.defaultLocation ?? defaultLocationFor(category);
+      const shelf = findShelfLife(item.name);
+      const category = item.category !== 'other' ? item.category : known?.category ?? shelf?.category ?? 'other';
+      const location = known?.defaultLocation ?? shelf?.bestStorage ?? defaultLocationFor(category);
       const added: InventoryItem = {
         id: generateId(),
         name: item.name,
@@ -538,6 +569,7 @@ export function toggleGroceryItem(id: string): boolean {
         confidence: 'sure',
         addedAt: now,
         updatedAt: now,
+        boughtAt: now,
       };
       state.inventory.push(added);
       item.restock = { itemId: added.id, created: true, location };

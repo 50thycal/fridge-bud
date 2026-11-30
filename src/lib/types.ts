@@ -36,6 +36,10 @@ export interface InventoryItem {
   addedAt: number; // timestamp
   updatedAt: number; // timestamp
   deletedAt?: number; // tombstone: kept so other phones learn about the deletion
+  boughtAt?: number; // last purchase/restock; spoilage estimates count from here (falls back to addedAt)
+  stillGoodAt?: number; // someone checked a past-date item and said it's still good
+  // Computed when read (never stored): how long it should last where it is kept.
+  spoilage?: import('./shelf-life').SpoilageEstimate | null;
 }
 
 // Ingredient Slot - defines what a meal pattern accepts
@@ -111,7 +115,7 @@ export interface GroceryItem {
     itemId: string;
     created: boolean;
     location: StorageLocation;
-    previous?: { quantity: QuantityLevel; freshness: FreshnessState };
+    previous?: { quantity: QuantityLevel; freshness: FreshnessState; boughtAt?: number };
   };
 }
 

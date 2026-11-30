@@ -8,9 +8,10 @@ interface InventoryItemProps {
   item: InventoryItemType;
   onEdit: () => void;
   onDelete: () => void;
+  onStillGood?: () => void;
 }
 
-export function InventoryItemCard({ item, onEdit, onDelete }: InventoryItemProps) {
+export function InventoryItemCard({ item, onEdit, onDelete, onStillGood }: InventoryItemProps) {
   const [swipeX, setSwipeX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const startX = useRef(0);
@@ -27,8 +28,10 @@ export function InventoryItemCard({ item, onEdit, onDelete }: InventoryItemProps
     fresh: 'Fresh',
     good: 'Good',
     useSoon: 'Use soon',
-    bad: 'Toss',
+    bad: 'Check it',
   };
+  const estimate = item.spoilage;
+  const pastBest = estimate?.status === 'bad';
 
   const quantityIcons = {
     plenty: '●●●',
@@ -161,11 +164,38 @@ export function InventoryItemCard({ item, onEdit, onDelete }: InventoryItemProps
             </Badge>
             <span className="text-xs text-zinc-500 capitalize">{item.location}</span>
           </div>
-          {/* Date added tag */}
-          <span className="text-xs text-zinc-600">
-            {formatDate(item.addedAt)}
-          </span>
+          {/* How long it should last (USDA-based estimate), or when it was added */}
+          {estimate?.label ? (
+            <span className={`text-xs ${pastBest ? 'text-red-400' : item.freshness === 'useSoon' ? 'text-yellow-400' : 'text-zinc-500'}`}>
+              {estimate.label}
+            </span>
+          ) : (
+            <span className="text-xs text-zinc-600">{formatDate(item.boughtAt ?? item.addedAt)}</span>
+          )}
         </div>
+        {pastBest && onStillGood && (
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="text-xs text-zinc-500">How&apos;s it looking?</span>
+            <div className="flex gap-2">
+              <button
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onStillGood(); }}
+                className="text-sm px-3 py-2 rounded-lg bg-zinc-800 text-green-400"
+              >
+                Still good
+              </button>
+              <button
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onDelete(); }}
+                className="text-sm px-3 py-2 rounded-lg bg-zinc-800 text-red-400"
+              >
+                Tossed
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

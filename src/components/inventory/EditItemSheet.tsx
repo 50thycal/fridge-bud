@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { InventoryItem, QuantityLevel, FreshnessState, StorageLocation } from '@/lib/types';
+import { findShelfLife } from '@/lib/shelf-life';
 
 interface EditItemSheetProps {
   item: InventoryItem;
@@ -17,7 +18,8 @@ export function EditItemSheet({ item, onUpdate, onDelete, onClose }: EditItemShe
   const [location, setLocation] = useState<StorageLocation>(item.location);
 
   const handleSave = () => {
-    onUpdate({ quantity, freshness, location });
+    // Only send freshness when it was changed: choosing Fresh/Good counts as a check.
+    onUpdate({ quantity, location, ...(freshness !== item.freshness ? { freshness } : {}) });
     onClose();
   };
 
@@ -39,6 +41,7 @@ export function EditItemSheet({ item, onUpdate, onDelete, onClose }: EditItemShe
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <StorageInfo item={item} location={location} />
           {/* Quantity */}
           <div>
             <label className="block text-sm font-medium text-zinc-400 mb-3">
@@ -130,6 +133,37 @@ export function EditItemSheet({ item, onUpdate, onDelete, onClose }: EditItemShe
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function formatWindow(range: [number, number]): string {
+  const [min, max] = range;
+  const span = (a: number, b: number, unit: string) => (a === b ? `${a} ${unit}${a === 1 ? '' : 's'}` : `${a}-${b} ${unit}s`);
+  if (max >= 730) return span(Math.round(min / 365), Math.round(max / 365), 'year');
+  if (max >= 60) return span(Math.round(min / 30), Math.round(max / 30), 'month');
+  if (max >= 14) return span(Math.round(min / 7), Math.round(max / 7), 'week');
+  return span(min, max, 'day');
+}
+
+// How long this food keeps in each place and where it lasts best.
+function StorageInfo({ item, location }: { item: InventoryItem; location: StorageLocation }) {
+  const entry = findShelfLife(item.name);
+  if (!entry) return null;
+  const places = (['fridge', 'freezer', 'pantry'] as StorageLocation[]).filter(loc => entry.days[loc]);
+  const here = entry.days[location];
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-sm">
+      <div className="text-zinc-300">
+        {here ? <>Keeps about <b>{formatWindow(here)}</b> in the {location}.</> : <>Not recommended in the {location}.</>}
+        {entry.bestStorage !== location && <> Best kept in the <b>{entry.bestStorage}</b>.</>}
+      </div>
+      <div className="text-zinc-500 mt-1">
+        {places.map(loc => `${loc[0].toUpperCase()}${loc.slice(1)}: ${formatWindow(entry.days[loc]!)}`).join(' · ')}
+      </div>
+      {entry.afterOpening && <div className="text-zinc-500 mt-1">After opening: {entry.afterOpening}</div>}
+      {entry.tip && <div className="text-zinc-500 mt-1">Tip: {entry.tip}</div>}
+      <div className="text-zinc-700 text-xs mt-1">Source: {entry.source}</div>
     </div>
   );
 }
