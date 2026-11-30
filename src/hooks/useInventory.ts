@@ -7,6 +7,8 @@ import {
   addInventoryItem,
   updateInventoryItem,
   removeInventoryItem,
+  markStillGood,
+  restockInventoryItem,
   DATA_CHANGED_EVENT,
 } from '@/lib/storage';
 
@@ -21,8 +23,14 @@ export function useInventory() {
 
     // Another phone's changes arrived through sync.
     const reload = () => setItems(getInventoryItems());
+    // Spoilage estimates move with the clock: recompute when the app comes back.
+    const onVisible = () => { if (!document.hidden) reload(); };
     window.addEventListener(DATA_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, reload);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, reload);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   // Add item
@@ -76,12 +84,24 @@ export function useInventory() {
     );
   }, [items]);
 
+  const stillGood = useCallback((id: string) => {
+    markStillGood(id);
+    setItems(getInventoryItems());
+  }, []);
+
+  const restock = useCallback((id: string) => {
+    restockInventoryItem(id);
+    setItems(getInventoryItems());
+  }, []);
+
   return {
     items,
     loading,
     add,
     update,
     remove,
+    stillGood,
+    restock,
     decrement,
     getByLocation,
     getUrgent,

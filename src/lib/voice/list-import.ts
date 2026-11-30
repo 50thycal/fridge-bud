@@ -5,6 +5,7 @@
 
 import { commonItems } from '@/data/common-items';
 import { itemMatchesIngredient } from '@/lib/ingredient-match';
+import { findShelfLife } from '@/lib/shelf-life';
 import type {
   IngredientCategory, InventoryItem, LLMParsedItem, LLMParseResult, QuantityLevel, StorageLocation,
 } from '@/lib/types';
@@ -130,8 +131,9 @@ export function parseItemList(text: string, currentInventory: InventoryItem[] = 
       if (seen.has(key)) continue;
       seen.add(key);
 
-      const category = known?.category ?? 'other';
-      const location = candidate.location ?? sectionLocation ?? known?.defaultLocation ?? defaultLocationFor(category);
+      const shelf = findShelfLife(name);
+      const category = known?.category ?? shelf?.category ?? 'other';
+      const location = candidate.location ?? sectionLocation ?? shelf?.bestStorage ?? known?.defaultLocation ?? defaultLocationFor(category);
       const duplicate = currentInventory.find(inv => !inv.deletedAt && sameFood(inv.name, name));
       const confidence = candidate.unsure ? 0.5 : known ? 0.95 : 0.8;
 

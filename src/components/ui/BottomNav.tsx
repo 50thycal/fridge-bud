@@ -23,7 +23,7 @@ const rightNavItems = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { items, add, update, remove } = useInventory();
+  const { items, add, remove, restock } = useInventory();
   const { patterns, add: addPattern, update: updatePattern } = useMealPatterns();
 
   const {
@@ -60,11 +60,7 @@ export function BottomNav() {
           const existingItem = items.find(inv => inv.id === item.duplicateItemId);
           if (existingItem) {
             // Bump quantity to "plenty" since they're restocking
-            update(item.duplicateItemId, {
-              quantity: 'plenty',
-              freshness: 'fresh',
-              updatedAt: Date.now(),
-            });
+            restock(item.duplicateItemId); // plenty, fresh, spoilage counts from today
           }
           return;
         }

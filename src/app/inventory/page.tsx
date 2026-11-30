@@ -11,7 +11,7 @@ import { BottomNav } from '@/components/ui/BottomNav';
 import { InventoryItem, StorageLocation } from '@/lib/types';
 
 export default function InventoryPage() {
-  const { items, add, update, remove, getByLocation } = useInventory();
+  const { items, add, update, remove, stillGood, getByLocation } = useInventory();
   const [showAddSheet, setShowAddSheet] = useState(false);
   const [showListSheet, setShowListSheet] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
@@ -87,6 +87,7 @@ export default function InventoryPage() {
                       item={item}
                       onEdit={() => setEditingItem(item)}
                       onDelete={() => remove(item.id)}
+                      onStillGood={() => stillGood(item.id)}
                     />
                   ))}
                 </div>
@@ -108,6 +109,7 @@ export default function InventoryPage() {
                       item={item}
                       onEdit={() => setEditingItem(item)}
                       onDelete={() => remove(item.id)}
+                      onStillGood={() => stillGood(item.id)}
                     />
                   ))}
                 </div>
