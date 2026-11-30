@@ -99,7 +99,7 @@ export function PullToRefresh({ children, onRefresh }: PullToRefreshProps) {
   const shouldTrigger = pullDistance >= PULL_THRESHOLD;
 
   return (
-    <div ref={containerRef} className="h-dvh overflow-auto">
+    <div ref={containerRef} className="h-dvh overflow-auto pt-safe">
       {/* Pull indicator: decorative, only present while pulling or syncing,
           and never in the way of taps on the content below */}
       {(pullDistance > 0 || isRefreshing) && (
