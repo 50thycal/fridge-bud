@@ -14,13 +14,27 @@ import { SyncIndicator } from '@/components/sync/SyncIndicator';
 import { SyncSheet } from '@/components/sync/SyncSheet';
 import { JoinHouseholdCard } from '@/components/sync/JoinHouseholdCard';
 import { exportData } from '@/lib/storage';
+import { ExportForAiSheet } from '@/components/ExportForAiSheet';
+import { buildAiExport } from '@/lib/ai-export';
+import { foodCatalog } from '@/lib/food-catalog';
 
 export default function HomePage() {
   const [showSyncSheet, setShowSyncSheet] = useState(false);
+  const [aiExport, setAiExport] = useState<string | null>(null);
   const { items: inventory, getUrgent } = useInventory();
   const { patterns: devicePatterns } = useMealPatterns();
-  const { topSuggestions, readyCount } = useMeals(inventory, devicePatterns);
-  const { uncheckedCount } = useGrocery(inventory);
+  const { topSuggestions, readyCount, household, device } = useMeals(inventory, devicePatterns);
+  const { items: groceryItems, uncheckedCount } = useGrocery(inventory);
+
+  const openAiExport = () => {
+    setAiExport(buildAiExport({
+      inventory,
+      groceryList: groceryItems,
+      catalog: foodCatalog,
+      deviceMeals: devicePatterns,
+      opportunities: [...household, ...device],
+    }));
+  };
   const urgentItems = getUrgent();
 
   const handleExport = () => {
@@ -167,6 +181,15 @@ export default function HomePage() {
                 <div className="text-sm text-zinc-500">Shopping mode</div>
               </Card>
             </Link>
+            <button onClick={openAiExport} className="col-span-2 text-left">
+              <Card className="hover:bg-zinc-800 transition-colors flex items-center gap-3">
+                <div className="text-2xl">💬</div>
+                <div>
+                  <div className="font-medium">Copy for ChatGPT</div>
+                  <div className="text-sm text-zinc-500">Inventory + meals, ready to paste and brainstorm</div>
+                </div>
+              </Card>
+            </button>
           </div>
         </section>
 
@@ -188,6 +211,7 @@ export default function HomePage() {
 
       {/* Sync Sheet */}
       {showSyncSheet && <SyncSheet onClose={() => setShowSyncSheet(false)} />}
+      {aiExport !== null && <ExportForAiSheet text={aiExport} onClose={() => setAiExport(null)} />}
     </div>
   );
 }
