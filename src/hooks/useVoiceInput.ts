@@ -5,6 +5,7 @@ import { VoiceState, LLMParseResult, InventoryItem, MealPattern } from '@/lib/ty
 import { SpeechListener, isSpeechRecognitionSupported } from '@/lib/voice/speech';
 import { interpretSpeech } from '@/lib/voice/interpret';
 import { parseItemList } from '@/lib/voice/list-import';
+import { assistReview } from '@/lib/voice/review-assist';
 
 // Other screens send pasted lists to the review overlay with this event.
 export const REVIEW_LIST_EVENT = 'fridgebud:review-list';
@@ -78,14 +79,14 @@ export function useVoiceInput(options: UseVoiceInputOptions = {}): UseVoiceInput
     }
     const { currentInventory: inventory, existingPatterns: patterns, recentItems: recent } = contextRef.current;
     setTranscription(spoken);
-    setParsedResult(interpretSpeech(spoken, inventory, patterns, recent));
+    setParsedResult(assistReview(interpretSpeech(spoken, inventory, patterns, recent), inventory));
     setState('reviewing');
   }, [fail]);
 
   // A pasted list (or ChatGPT's reply to the photo prompt) -> review screen.
   const reviewList = useCallback((text: string) => {
     const { currentInventory: inventory } = contextRef.current;
-    const result = parseItemList(text, inventory);
+    const result = assistReview(parseItemList(text, inventory), inventory);
     if (result.items.length === 0) {
       fail('No food items found in that text.', false);
       return;

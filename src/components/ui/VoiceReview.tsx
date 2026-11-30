@@ -13,6 +13,7 @@ import {
   EffortLevel,
   MealType,
   VoiceIntent,
+  ReviewSuggestion,
 } from '@/lib/types';
 import { Button } from './Button';
 
@@ -77,7 +78,7 @@ function ItemsReview({ result, onConfirm, onCancel }: ItemsReviewProps) {
     result.items.map((item, index) => ({
       ...item,
       id: `temp-${index}-${Date.now()}`,
-      selected: true,
+      selected: item.selected ?? true,
       duplicateAction: item.possibleDuplicate ? 'update_quantity' : undefined, // already have it: top it up by default
     }))
   );
@@ -114,6 +115,23 @@ function ItemsReview({ result, onConfirm, onCancel }: ItemsReviewProps) {
     setEditingItemId(null);
   }, []);
 
+  // Apply a first-pass suggestion and drop it (and any other suggestion of the
+  // same kind it makes irrelevant) from the card.
+  const handleApplySuggestion = useCallback((id: string, suggestion: ReviewSuggestion) => {
+    setReviewableItems(items =>
+      items.map(item =>
+        item.id === id
+          ? {
+              ...item,
+              ...suggestion.patch,
+              suggestions: (item.suggestions ?? []).filter(s => s.kind !== suggestion.kind),
+              notes: suggestion.kind === 'rename' ? [] : item.notes,
+            }
+          : item
+      )
+    );
+  }, []);
+
   const handleConfirm = useCallback(() => {
     onConfirm(itemsToAdd);
   }, [onConfirm, itemsToAdd]);
@@ -147,9 +165,18 @@ function ItemsReview({ result, onConfirm, onCancel }: ItemsReviewProps) {
 
         {/* Raw transcription */}
         <div className="px-4 pb-3 flex-shrink-0">
-          <p className="text-zinc-500 text-sm italic">
+          <p className="text-zinc-500 text-sm italic line-clamp-2">
             &quot;{result.raw}&quot;
           </p>
+          {result.checkSummary && (result.checkSummary.fixes > 0 || result.checkSummary.suggestions > 0) && (
+            <p className="text-xs text-green-400/80 mt-1">
+              ✓ Checked:{' '}
+              {[
+                result.checkSummary.fixes ? `${result.checkSummary.fixes} fixed` : '',
+                result.checkSummary.suggestions ? `${result.checkSummary.suggestions} suggestion${result.checkSummary.suggestions === 1 ? '' : 's'} below` : '',
+              ].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
 
         {/* Items list - scrollable */}
@@ -159,8 +186,9 @@ function ItemsReview({ result, onConfirm, onCancel }: ItemsReviewProps) {
         >
           {reviewableItems.map(item => (
             <ItemCard
-              key={item.id}
+              key={`${item.id}:${item.name}:${item.location}`}
               item={item}
+              onApplySuggestion={(suggestion) => handleApplySuggestion(item.id, suggestion)}
               isEditing={editingItemId === item.id}
               onToggle={() => handleToggleItem(item.id)}
               onEdit={() => setEditingItemId(item.id)}
@@ -491,6 +519,7 @@ interface ItemCardProps {
   onCancelEdit: () => void;
   onSave: (updates: Partial<ReviewableItem>) => void;
   onDuplicateAction: (action: DuplicateAction) => void;
+  onApplySuggestion: (suggestion: ReviewSuggestion) => void;
   intent: VoiceIntent;
 }
 
@@ -502,6 +531,7 @@ function ItemCard({
   onCancelEdit,
   onSave,
   onDuplicateAction,
+  onApplySuggestion,
   intent,
 }: ItemCardProps) {
   const [editName, setEditName] = useState(item.name);
@@ -628,6 +658,26 @@ function ItemCard({
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
               <span>Changed from {item.originalLocation} (typical storage)</span>
+            </div>
+          )}
+
+          {/* First-pass notes and one-tap suggestions */}
+          {item.notes?.map((note, i) => (
+            <p key={i} className={`mt-1 text-xs ${note.tone === 'warn' ? 'text-yellow-400' : 'text-zinc-400'}`}>
+              {note.text}
+            </p>
+          ))}
+          {item.suggestions && item.suggestions.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {item.suggestions.map(suggestion => (
+                <button
+                  key={suggestion.id}
+                  onClick={() => onApplySuggestion(suggestion)}
+                  className="text-xs px-2.5 py-1.5 rounded-lg bg-green-900/40 text-green-300 border border-green-800"
+                >
+                  {suggestion.label}
+                </button>
+              ))}
             </div>
           )}
 

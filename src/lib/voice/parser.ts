@@ -318,11 +318,12 @@ function matchItem(
     };
   }
 
-  // Try partial matches
-  const partialMatches = commonItems.filter(item => {
-    const itemNorm = normalize(item.name);
-    return itemNorm.includes(normalized) || normalized.includes(itemNorm.split(' ')[0]);
-  });
+  // Try partial matches: the spoken words are a whole-word part of a known
+  // name ("beef" -> "Ground beef"). Not the reverse, which turned "sour cream"
+  // into "Cream cheese"; unknown names go to the review as said.
+  const partialMatches = normalized.length < 3 ? [] : commonItems.filter(item =>
+    ` ${normalize(item.name)} `.includes(` ${normalized} `)
+  );
 
   if (partialMatches.length === 1) {
     return {
@@ -374,89 +375,50 @@ function matchItem(
   };
 }
 
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordsRegex = (phrases: string[]) =>
+  new RegExp(`\\b(?:${[...phrases].sort((a, b) => b.length - a.length).map(escapeRegex).join('|')})\\b`, 'g');
+
+const TRIGGER_WORDS = wordsRegex(
+  [...INTENT_TRIGGERS.add_items, ...INTENT_TRIGGERS.remove_items, 'we need', 'need', 'i got', 'we got', 'we have', 'i have']
+);
+// Multi-word places ("in the fridge") and bare place nouns. "Frozen" is left in
+// because it is part of item names ("Frozen berries").
+const PLACE_WORDS = wordsRegex(
+  Object.values(LOCATION_PATTERNS).flat().filter(p => p !== 'frozen')
+);
+const FILLER_WORDS = new Set(['um', 'uh', 'erm', 'hmm', 'like', 'okay', 'ok', 'so', 'please', 'also', 'just', 'yeah', 'oh', 'well', 'then', 'today', 'too', 'frozen', 'were', 'weve', 'ive', 'im', 'its', 'dont', 'theres', 'got']);
+const QUANTITY_WORDS = new Set(Object.values(QUANTITY_PATTERNS).flat().filter(p => !p.includes(' ')));
+
 /**
- * Extract item names from text
+ * Extract item names from text. Every spoken item is kept: known items get
+ * their proper name and unknown ones stay as typed ("brock lee"), so the
+ * review can suggest a fix instead of silently dropping them.
  */
 function extractItemNames(text: string): string[] {
-  const normalized = normalize(text);
-  const items: string[] = [];
+  const cleaned = text
+    .toLowerCase()
+    .replace(/['\u2019]/g, '') // "we're" -> "were"
+    .replace(/[^\w\s,]/g, ' ')
+    .replace(TRIGGER_WORDS, ' , ')
+    .replace(PLACE_WORDS, ' , ');
 
-  // First, try to match known item names directly
-  for (const item of commonItems) {
-    const itemNorm = normalize(item.name);
-    if (normalized.includes(itemNorm)) {
-      items.push(item.name);
+  const names: string[] = [];
+  for (const chunk of cleaned.split(/,|\band\b|\bplus\b|\balso\b/)) {
+    const words = chunk.split(/\s+/).filter(word =>
+      word && !(STOP_WORDS.has(word) && !KEEP_WORDS.has(word)) && !QUANTITY_WORDS.has(word) && !(FILLER_WORDS.has(word) && word !== 'frozen')
+    );
+    if (!words.length) continue;
+    for (let name of splitKnownItems(words.join(' '))) {
+      // "frozen peas" -> "Peas" (the freezer is the location), unless the
+      // frozen form is itself a known item ("Frozen berries").
+      if (/^frozen /i.test(name) && !KNOWN_NAMES.has(name)) name = capitalize(name.slice(7));
+      const lower = name.toLowerCase();
+      if (FILLER_WORDS.has(lower) || /^\d+$/.test(lower)) continue; // a lone "frozen" or number
+      names.push(name);
     }
   }
-
-  // If we found items, return them
-  if (items.length > 0) {
-    return items;
-  }
-
-  // Otherwise, try to extract words that might be items
-  // Remove trigger words and locations first
-  let cleaned = normalized;
-
-  // Remove intent triggers
-  for (const triggers of Object.values(INTENT_TRIGGERS)) {
-    for (const trigger of triggers) {
-      cleaned = cleaned.replace(trigger, ' ');
-    }
-  }
-
-  // Remove location patterns
-  for (const patterns of Object.values(LOCATION_PATTERNS)) {
-    for (const pattern of patterns) {
-      cleaned = cleaned.replace(pattern, ' ');
-    }
-  }
-
-  // Remove quantity patterns
-  for (const patterns of Object.values(QUANTITY_PATTERNS)) {
-    for (const pattern of patterns) {
-      cleaned = cleaned.replace(pattern, ' ');
-    }
-  }
-
-  // Split into words and filter
-  const words = cleaned.split(/[\s,]+/).filter(word => {
-    if (word.length < 2) return false;
-    if (STOP_WORDS.has(word) && !KEEP_WORDS.has(word)) return false;
-    return true;
-  });
-
-  // Try to match remaining words
-  const matched: string[] = [];
-  let i = 0;
-
-  while (i < words.length) {
-    // Try two-word combinations first (e.g., "ground beef")
-    if (i < words.length - 1) {
-      const twoWords = `${words[i]} ${words[i + 1]}`;
-      const twoWordMatch = commonItems.find(item =>
-        normalize(item.name).includes(twoWords)
-      );
-      if (twoWordMatch) {
-        matched.push(twoWords);
-        i += 2;
-        continue;
-      }
-    }
-
-    // Try single word
-    const singleWordMatch = commonItems.find(item => {
-      const itemNorm = normalize(item.name);
-      return itemNorm.includes(words[i]) || words[i].includes(itemNorm.split(' ')[0]);
-    });
-
-    if (singleWordMatch || KEEP_WORDS.has(words[i])) {
-      matched.push(words[i]);
-    }
-    i++;
-  }
-
-  return matched.length > 0 ? matched : words.slice(0, 5); // fallback to first 5 non-stop words
+  return [...new Set(names)];
 }
 
 /**
@@ -500,6 +462,7 @@ function extractPatternIngredients(text: string): string[] {
 }
 
 const singularize = (word: string) => word.replace(/(ies)$/, 'y').replace(/(oes)$/, 'o').replace(/s$/, '');
+const KNOWN_NAMES = new Set(commonItems.map(item => item.name));
 const KNOWN_ITEMS = new Map(
   commonItems.map(item => [normalize(item.name).split(' ').map(singularize).join(' '), item.name])
 );
@@ -570,8 +533,8 @@ export function parseVoiceInput(
   switch (intent) {
     case 'add_items':
     case 'remove_items': {
-      // Extract items
-      const itemNames = extractItemNames(normalized);
+      // Extract items (from the raw text: commas separate items)
+      const itemNames = extractItemNames(text);
       const quantity = extractQuantity(normalized);
 
       result.items = itemNames.map(name => {
@@ -627,7 +590,7 @@ export function parseVoiceInput(
     case 'unknown':
     default:
       // Try to extract items anyway - might still be useful
-      const itemNames = extractItemNames(normalized);
+      const itemNames = extractItemNames(text);
       if (itemNames.length > 0) {
         result.items = itemNames.map(name => matchItem(name, recentItems));
       }
