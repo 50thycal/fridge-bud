@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { BottomNav } from '@/components/ui/BottomNav';
 import { SyncIndicator } from '@/components/sync/SyncIndicator';
 import { SyncSheet } from '@/components/sync/SyncSheet';
+import { JoinHouseholdCard } from '@/components/sync/JoinHouseholdCard';
 import { exportData } from '@/lib/storage';
 
 export default function HomePage() {
@@ -46,6 +47,7 @@ export default function HomePage() {
 
       {/* Content */}
       <div className="p-4 space-y-6">
+        <JoinHouseholdCard onCreateNew={() => setShowSyncSheet(true)} />
         <Link href="/food" className="block rounded-xl border border-green-800 bg-green-950/30 p-4 text-green-300 font-semibold">
           Our food catalog → Recipes, patterns &amp; ideas
         </Link>
