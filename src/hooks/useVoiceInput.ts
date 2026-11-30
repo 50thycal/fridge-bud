@@ -1,19 +1,13 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
-import {
-  VoiceState,
-  TranscriptionResult,
-  LLMParseResult,
-  InventoryItem,
-  MealPattern,
-} from '@/lib/types';
-import { VoiceRecorder, isVoiceRecordingSupported } from '@/lib/voice/recorder';
-import { getFallbackParseResult } from '@/lib/voice/llm-parser';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { VoiceState, LLMParseResult, InventoryItem, MealPattern } from '@/lib/types';
+import { SpeechListener, isSpeechRecognitionSupported } from '@/lib/voice/speech';
+import { interpretSpeech } from '@/lib/voice/interpret';
 
-// =============================================================================
-// Types
-// =============================================================================
+// Voice input runs entirely on the phone: built-in speech recognition for the
+// words, the keyword parser for the meaning. When speech recognition is not
+// available (or fails), the person can type or use keyboard dictation instead.
 
 export interface UseVoiceInputOptions {
   onResult?: (result: LLMParseResult) => void;
@@ -24,204 +18,106 @@ export interface UseVoiceInputOptions {
 }
 
 export interface UseVoiceInputReturn {
-  // State
   state: VoiceState;
   elapsedMs: number;
+  liveTranscript: string;
   error: string | null;
+  canType: boolean;
   parsedResult: LLMParseResult | null;
   transcription: string | null;
 
-  // Actions
-  startRecording: () => Promise<void>;
+  startRecording: () => void;
   stopRecording: () => void;
   cancelRecording: () => void;
+  startTyping: () => void;
+  submitText: (text: string) => void;
   confirmResult: () => void;
   clearResult: () => void;
 
-  // Checks
   isSupported: boolean;
 }
-
-// =============================================================================
-// Hook
-// =============================================================================
 
 export function useVoiceInput(options: UseVoiceInputOptions = {}): UseVoiceInputReturn {
   const { onResult, onError, recentItems = [], currentInventory = [], existingPatterns = [] } = options;
 
-  // State
   const [state, setState] = useState<VoiceState>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [liveTranscript, setLiveTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [canType, setCanType] = useState(false);
   const [parsedResult, setParsedResult] = useState<LLMParseResult | null>(null);
   const [transcription, setTranscription] = useState<string | null>(null);
 
-  // Refs
-  const recorderRef = useRef<VoiceRecorder | null>(null);
-  const inventoryRef = useRef<InventoryItem[]>(currentInventory);
-  const patternsRef = useRef<MealPattern[]>(existingPatterns);
+  const listenerRef = useRef<SpeechListener | null>(null);
+  const contextRef = useRef({ currentInventory, existingPatterns, recentItems });
+  useEffect(() => {
+    contextRef.current = { currentInventory, existingPatterns, recentItems };
+  });
 
-  // Keep refs updated
-  inventoryRef.current = currentInventory;
-  patternsRef.current = existingPatterns;
+  const fail = useCallback((message: string, typeInstead: boolean) => {
+    setError(message);
+    setCanType(typeInstead);
+    setState('error');
+    onError?.(message);
+  }, [onError]);
 
-  // =============================================================================
-  // Transcription API Call
-  // =============================================================================
-
-  const transcribeAudio = useCallback(async (audioBlob: Blob): Promise<TranscriptionResult> => {
-    const formData = new FormData();
-    formData.append('audio', audioBlob, 'recording.webm');
-
-    const response = await fetch('/api/transcribe', {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `Transcription failed: ${response.status}`);
-    }
-
-    return response.json();
-  }, []);
-
-  // =============================================================================
-  // LLM Parsing API Call
-  // =============================================================================
-
-  const parseWithLLM = useCallback(async (
-    transcriptionText: string,
-    inventory: InventoryItem[],
-    patterns: MealPattern[],
-    recent: string[]
-  ): Promise<LLMParseResult> => {
-    try {
-      const response = await fetch('/api/parse-voice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          transcription: transcriptionText,
-          currentInventory: inventory,
-          existingPatterns: patterns,
-          recentItems: recent,
-        }),
-      });
-
-      if (!response.ok) {
-        // If API fails, use fallback
-        console.warn('LLM parsing API failed, using fallback');
-        return getFallbackParseResult(transcriptionText, inventory, recent);
-      }
-
-      return response.json();
-    } catch (err) {
-      // Network error - use fallback
-      console.warn('LLM parsing failed, using fallback:', err);
-      return getFallbackParseResult(transcriptionText, inventory, recent);
-    }
-  }, []);
-
-  // =============================================================================
-  // Recording Actions
-  // =============================================================================
-
-  const startRecording = useCallback(async () => {
-    if (!isVoiceRecordingSupported()) {
-      const errorMsg = 'Voice recording is not supported in this browser';
-      setError(errorMsg);
-      setState('error');
-      onError?.(errorMsg);
+  const submitText = useCallback((text: string) => {
+    const spoken = text.trim();
+    if (!spoken) {
+      fail("Didn't catch that. Try again or type it.", true);
       return;
     }
+    const { currentInventory: inventory, existingPatterns: patterns, recentItems: recent } = contextRef.current;
+    setTranscription(spoken);
+    setParsedResult(interpretSpeech(spoken, inventory, patterns, recent));
+    setState('reviewing');
+  }, [fail]);
 
-    // Reset state
+  const startTyping = useCallback(() => {
+    listenerRef.current?.cancel();
+    setError(null);
+    setParsedResult(null);
+    setState('typing');
+  }, []);
+
+  const startRecording = useCallback(() => {
     setError(null);
     setParsedResult(null);
     setTranscription(null);
+    setLiveTranscript('');
     setElapsedMs(0);
 
-    // Create recorder
-    recorderRef.current = new VoiceRecorder();
-
-    try {
-      await recorderRef.current.start({
-        onStart: () => {
-          setState('recording');
-        },
-        onStop: async (result) => {
-          setState('transcribing');
-
-          try {
-            // Transcribe audio
-            const transcriptionResult = await transcribeAudio(result.audioBlob);
-            setTranscription(transcriptionResult.text);
-
-            // Now parse with LLM
-            setState('parsing');
-
-            const parsed = await parseWithLLM(
-              transcriptionResult.text,
-              inventoryRef.current,
-              patternsRef.current,
-              recentItems
-            );
-
-            setParsedResult(parsed);
-            setState('reviewing');
-          } catch (err) {
-            const errorMsg = err instanceof Error ? err.message : 'Failed to process audio';
-            setError(errorMsg);
-            setState('error');
-            onError?.(errorMsg);
-          }
-        },
-        onError: (err) => {
-          setError(err.message);
-          setState('error');
-          onError?.(err.message);
-        },
-        onWarning: () => {
-          // The recorder handles the ding sound
-        },
-        onTimeUpdate: (elapsed) => {
-          setElapsedMs(elapsed);
-        },
-      });
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to start recording';
-      setError(errorMsg);
-      setState('error');
-      onError?.(errorMsg);
+    if (!isSpeechRecognitionSupported()) {
+      setState('typing');
+      return;
     }
-  }, [transcribeAudio, parseWithLLM, recentItems, onError]);
+
+    const listener = new SpeechListener();
+    listenerRef.current = listener;
+    setState('recording');
+    listener.start({
+      onTranscript: setLiveTranscript,
+      onTimeUpdate: setElapsedMs,
+      onEnd: submitText,
+      onError: fail,
+    });
+  }, [submitText, fail]);
 
   const stopRecording = useCallback(() => {
-    if (recorderRef.current) {
-      recorderRef.current.stop();
-    }
+    listenerRef.current?.stop();
   }, []);
 
   const cancelRecording = useCallback(() => {
-    if (recorderRef.current) {
-      recorderRef.current.cancel();
-    }
+    listenerRef.current?.cancel();
     setState('idle');
     setElapsedMs(0);
+    setLiveTranscript('');
     setParsedResult(null);
     setTranscription(null);
   }, []);
 
-  // =============================================================================
-  // Result Actions
-  // =============================================================================
-
   const confirmResult = useCallback(() => {
-    if (parsedResult) {
-      onResult?.(parsedResult);
-    }
+    if (parsedResult) onResult?.(parsedResult);
     setState('idle');
     setParsedResult(null);
     setTranscription(null);
@@ -234,26 +130,24 @@ export function useVoiceInput(options: UseVoiceInputOptions = {}): UseVoiceInput
     setError(null);
   }, []);
 
-  // =============================================================================
-  // Return
-  // =============================================================================
+  useEffect(() => () => listenerRef.current?.cancel(), []);
 
   return {
-    // State
     state,
     elapsedMs,
+    liveTranscript,
     error,
+    canType,
     parsedResult,
     transcription,
-
-    // Actions
     startRecording,
     stopRecording,
     cancelRecording,
+    startTyping,
+    submitText,
     confirmResult,
     clearResult,
-
-    // Checks
-    isSupported: typeof window !== 'undefined' && isVoiceRecordingSupported(),
+    // Always usable: typing is the fallback when speech is unavailable.
+    isSupported: true,
   };
 }

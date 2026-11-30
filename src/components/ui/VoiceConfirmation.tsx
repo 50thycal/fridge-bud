@@ -198,14 +198,18 @@ function ItemChip({ item }: { item: ParsedItem }) {
 
 interface RecordingOverlayProps {
   elapsedMs: number;
+  transcript?: string;
   onStop: () => void;
   onCancel: () => void;
+  onType?: () => void;
 }
 
 export function RecordingOverlay({
   elapsedMs,
+  transcript,
   onStop,
   onCancel,
+  onType,
 }: RecordingOverlayProps) {
   const elapsedSeconds = Math.floor(elapsedMs / 1000);
   const maxSeconds = 30;
@@ -225,7 +229,7 @@ export function RecordingOverlay({
           <div className="flex-1">
             <p className="text-white font-medium">Listening...</p>
             <p className="text-zinc-400 text-sm">
-              Tap the mic button or speak to stop
+              {transcript ? `"${transcript}"` : 'Say something like "add milk and eggs"'}
             </p>
           </div>
 
@@ -257,16 +261,69 @@ export function RecordingOverlay({
           >
             Cancel
           </Button>
+          {onType && (
+            <Button variant="ghost" size="sm" onClick={onType} className="flex-1">
+              Type
+            </Button>
+          )}
           <Button
             variant="primary"
             size="sm"
             onClick={onStop}
             className="flex-1 bg-red-600 hover:bg-red-500"
           >
-            Done Speaking
+            Done
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Typed (or keyboard-dictated) input, used when speech recognition is not
+// available on the phone or the person prefers typing.
+export function TypeOverlay({
+  onSubmit,
+  onCancel,
+}: {
+  onSubmit: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState('');
+
+  return (
+    <div className="fixed inset-x-0 bottom-20 mx-4 z-50">
+      <form
+        className="bg-zinc-800 rounded-2xl shadow-2xl border border-zinc-700 p-4"
+        onSubmit={event => {
+          event.preventDefault();
+          onSubmit(text);
+        }}
+      >
+        <label htmlFor="voice-text" className="text-white font-medium block">
+          What changed?
+        </label>
+        <p className="text-zinc-400 text-sm mb-3">
+          e.g. &quot;add milk and eggs&quot; or &quot;out of chicken&quot;. Tap 🎤 on the keyboard to dictate.
+        </p>
+        <input
+          id="voice-text"
+          autoFocus
+          value={text}
+          onChange={event => setText(event.target.value)}
+          enterKeyHint="done"
+          autoComplete="off"
+          className="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-3 text-lg text-white focus:outline-none focus:border-green-600"
+        />
+        <div className="mt-3 flex gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="flex-1">
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="sm" className="flex-1" disabled={!text.trim()}>
+            Continue
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

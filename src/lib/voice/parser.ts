@@ -465,15 +465,10 @@ function extractItemNames(text: string): string[] {
 function extractPatternName(text: string): string | undefined {
   const normalized = normalize(text);
 
-  // Look for "called X" or "named X" patterns
-  const calledMatch = normalized.match(/called\s+([^,]+)/);
+  // Look for "called X" or "named X"; the name ends where the ingredients begin
+  const calledMatch = normalized.match(/(?:called|named)\s+(.+?)(?:\s+(?:with|using|that has|made with)\s|$)/);
   if (calledMatch) {
     return capitalize(calledMatch[1].trim());
-  }
-
-  const namedMatch = normalized.match(/named\s+([^,]+)/);
-  if (namedMatch) {
-    return capitalize(namedMatch[1].trim());
   }
 
   // Look for pattern after "recipe" or "meal"
@@ -491,23 +486,58 @@ function extractPatternName(text: string): string | undefined {
 function extractPatternIngredients(text: string): string[] {
   const normalized = normalize(text);
 
-  // Look for "with X, Y, and Z" pattern
-  const withMatch = normalized.match(/with\s+(.+)/);
+  // Look for "with X, Y, and Z" (speech recognition rarely adds commas)
+  const withMatch = normalized.match(/\b(?:with|using)\s+(.+)/);
   if (withMatch) {
-    const ingredientsPart = withMatch[1];
-    // Split by comma and "and"
-    return ingredientsPart
-      .split(/,|\sand\s/)
-      .map(s => s.trim())
-      .filter(s => s.length > 0)
-      .map(s => {
-        // Try to match to known items
-        const match = matchItem(s);
-        return match.name;
-      });
+    const ingredients = withMatch[1]
+      .split(/\s+and\s+|\s+plus\s+/)
+      .flatMap(splitKnownItems)
+      .filter(s => s.length > 0);
+    return [...new Set(ingredients)];
   }
 
   return [];
+}
+
+const singularize = (word: string) => word.replace(/(ies)$/, 'y').replace(/(oes)$/, 'o').replace(/s$/, '');
+const KNOWN_ITEMS = new Map(
+  commonItems.map(item => [normalize(item.name).split(' ').map(singularize).join(' '), item.name])
+);
+
+/**
+ * Split a run of words into known items, longest match first:
+ * "ground beef tortillas" -> ["Ground beef", "Tortillas"]. Words that match
+ * nothing stay together as one capitalized ingredient.
+ */
+export function splitKnownItems(phrase: string): string[] {
+  const words = normalize(phrase).split(' ').filter(Boolean);
+  const found: string[] = [];
+  let unknown: string[] = [];
+  const flushUnknown = () => {
+    if (unknown.length) found.push(capitalize(unknown.join(' ')));
+    unknown = [];
+  };
+
+  for (let i = 0; i < words.length;) {
+    let matched = false;
+    for (let size = Math.min(3, words.length - i); size > 0; size--) {
+      const key = words.slice(i, i + size).map(singularize).join(' ');
+      const name = KNOWN_ITEMS.get(key);
+      if (name) {
+        flushUnknown();
+        found.push(name);
+        i += size;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      if (!['some', 'a', 'an', 'the', 'of'].includes(words[i])) unknown.push(words[i]);
+      i++;
+    }
+  }
+  flushUnknown();
+  return found;
 }
 
 // =============================================================================

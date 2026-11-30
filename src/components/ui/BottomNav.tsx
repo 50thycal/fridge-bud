@@ -6,7 +6,7 @@ import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { useInventory } from '@/hooks/useInventory';
 import { useMealPatterns } from '@/hooks/useMealPatterns';
 import { VoiceMiniButton } from './VoiceButton';
-import { RecordingOverlay } from './VoiceConfirmation';
+import { RecordingOverlay, TypeOverlay } from './VoiceConfirmation';
 import { VoiceReview, ProcessingOverlay } from './VoiceReview';
 import { getRecentItemNames } from '@/lib/storage';
 import { ReviewableItem, ReviewablePattern, LLMParseResult, IngredientSlot } from '@/lib/types';
@@ -29,11 +29,15 @@ export function BottomNav() {
   const {
     state,
     elapsedMs,
+    liveTranscript,
     error,
+    canType,
     parsedResult,
     startRecording,
     stopRecording,
     cancelRecording,
+    startTyping,
+    submitText,
     clearResult,
     isSupported,
   } = useVoiceInput({
@@ -146,7 +150,7 @@ export function BottomNav() {
   function handleMicClick() {
     if (state === 'recording') {
       stopRecording();
-    } else if (state === 'idle' || state === 'error') {
+    } else if (state === 'idle' || state === 'error' || state === 'typing') {
       startRecording();
     }
   }
@@ -157,9 +161,16 @@ export function BottomNav() {
       {state === 'recording' && (
         <RecordingOverlay
           elapsedMs={elapsedMs}
+          transcript={liveTranscript}
           onStop={stopRecording}
           onCancel={cancelRecording}
+          onType={startTyping}
         />
+      )}
+
+      {/* Typed / keyboard-dictated input */}
+      {state === 'typing' && (
+        <TypeOverlay onSubmit={submitText} onCancel={clearResult} />
       )}
 
       {/* Transcribing/Parsing Overlay */}
@@ -182,12 +193,19 @@ export function BottomNav() {
         <div className="fixed inset-x-0 bottom-20 mx-4 z-50">
           <div className="bg-red-900 text-red-100 rounded-xl p-4 flex items-center justify-between shadow-lg">
             <span>{error}</span>
-            <button
-              onClick={clearResult}
-              className="text-red-300 hover:text-white ml-4"
-            >
-              Dismiss
-            </button>
+            <div className="flex gap-3 ml-4 shrink-0">
+              {canType && (
+                <button onClick={startTyping} className="text-white font-medium">
+                  Type
+                </button>
+              )}
+              <button
+                onClick={clearResult}
+                className="text-red-300 hover:text-white"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         </div>
       )}

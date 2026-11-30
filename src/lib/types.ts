@@ -143,7 +143,7 @@ export interface CommonItem {
 // Voice Input Types
 // =============================================================================
 
-export type VoiceState = 'idle' | 'recording' | 'transcribing' | 'parsing' | 'reviewing' | 'error';
+export type VoiceState = 'idle' | 'recording' | 'typing' | 'transcribing' | 'parsing' | 'reviewing' | 'error';
 
 export type VoiceIntent = 'add_items' | 'remove_items' | 'create_pattern' | 'edit_pattern' | 'unknown';
 
