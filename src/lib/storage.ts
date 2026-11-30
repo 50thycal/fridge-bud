@@ -1,15 +1,21 @@
 import { HouseholdState, InventoryItem, GroceryItem, MealLog, MealPattern } from './types';
+import { isLive, mergeStates, sameContent } from './sync-merge';
 
 const STORAGE_KEY = 'fridgebud_state';
 const RECENT_ITEMS_KEY = 'fridgebud_recent';
 const HOUSEHOLD_CODE_KEY = 'fridgebud_household_code';
 const MEAL_PATTERNS_KEY = 'fridgebud_meal_patterns';
 const PATTERNS_INITIALIZED_KEY = 'fridgebud_patterns_initialized';
+const CLOUD_REV_KEY = 'fridgebud_cloud_rev';
+
+// Fired on window whenever a sync changes what the screen should show.
+export const DATA_CHANGED_EVENT = 'fridgebud:data-changed';
 
 // Sync status tracking
-let syncInProgress = false;
-let lastSyncTime = 0;
-const SYNC_DEBOUNCE_MS = 2000; // Debounce syncs to avoid hammering the API
+let currentSync: Promise<boolean> | null = null;
+let syncPending = false;
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+const SYNC_DEBOUNCE_MS = 1500; // Batch quick successive edits into one upload
 
 // Default empty state
 function getDefaultState(): HouseholdState {
@@ -38,6 +44,7 @@ export function setHouseholdCode(code: string): void {
 export function clearHouseholdCode(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(HOUSEHOLD_CODE_KEY);
+  localStorage.removeItem(CLOUD_REV_KEY);
 }
 
 export function generateHouseholdCode(): string {
@@ -82,35 +89,47 @@ export function saveState(state: HouseholdState): void {
 // Cloud Sync Operations
 // =============================================================================
 
-// Schedule a sync to cloud (debounced)
-function scheduleSyncToCloud(): void {
-  const now = Date.now();
-  if (now - lastSyncTime < SYNC_DEBOUNCE_MS) {
-    // Schedule for later
-    setTimeout(() => {
-      syncToCloud();
-    }, SYNC_DEBOUNCE_MS);
-    return;
-  }
-  syncToCloud();
+// Write local state without scheduling another upload (used after a sync).
+function writeLocal(state: HouseholdState): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-// Sync local state to Vercel KV
-export async function syncToCloud(): Promise<boolean> {
-  if (syncInProgress) return false;
+function notifyDataChanged(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+    window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+  }
+}
 
+function getCloudRev(): number {
+  return Number(localStorage.getItem(CLOUD_REV_KEY) ?? 0) || 0;
+}
+
+function setCloudRev(rev: number | undefined): void {
+  if (rev) localStorage.setItem(CLOUD_REV_KEY, String(rev));
+}
+
+// Schedule a sync to cloud (debounced: one upload after edits settle)
+function scheduleSyncToCloud(): void {
+  if (!getHouseholdCode()) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    void syncToCloud();
+  }, SYNC_DEBOUNCE_MS);
+}
+
+// Upload this phone's state. The server merges it with every other phone's
+// changes and returns the household state, which is merged back locally.
+// Nothing is overwritten on either side.
+async function runSync(): Promise<boolean> {
   const code = getHouseholdCode();
   if (!code) return false;
 
-  syncInProgress = true;
-  lastSyncTime = Date.now();
-
   try {
-    const state = getState();
     const response = await fetch('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, state }),
+      body: JSON.stringify({ code, state: getState() }),
     });
 
     if (!response.ok) {
@@ -118,16 +137,40 @@ export async function syncToCloud(): Promise<boolean> {
       return false;
     }
 
+    const data = await response.json() as { state?: HouseholdState };
+    if (data.state) {
+      // Re-read: the person may have edited something while the request ran.
+      const local = getState();
+      const merged = mergeStates(local, data.state);
+      writeLocal(merged);
+      setCloudRev(data.state.rev);
+      if (!sameContent(local, merged)) notifyDataChanged();
+    }
     return true;
   } catch (error) {
     console.error('Sync to cloud error:', error);
     return false;
-  } finally {
-    syncInProgress = false;
   }
 }
 
-// Fetch state from Vercel KV
+// Sync now. If a sync is already running, run once more after it so edits
+// made during the request are not left behind.
+export function syncToCloud(): Promise<boolean> {
+  if (currentSync) {
+    syncPending = true;
+    return currentSync;
+  }
+  currentSync = runSync().finally(() => {
+    currentSync = null;
+    if (syncPending) {
+      syncPending = false;
+      void syncToCloud();
+    }
+  });
+  return currentSync;
+}
+
+// Fetch state from the cloud
 export async function syncFromCloud(): Promise<HouseholdState | null> {
   const code = getHouseholdCode();
   if (!code) return null;
@@ -153,49 +196,34 @@ export async function syncFromCloud(): Promise<HouseholdState | null> {
   }
 }
 
-// Lightweight check - fetch only the timestamp from cloud
-export async function checkCloudTimestamp(): Promise<number | null> {
+// Lightweight check - fetch only the cloud revision
+export async function checkCloudRevision(): Promise<number | null> {
   const code = getHouseholdCode();
   if (!code) return null;
 
   try {
     const response = await fetch(`/api/sync?code=${encodeURIComponent(code)}&timestamp=true`);
-
-    if (response.status === 404) {
-      return null;
-    }
-
-    if (!response.ok) {
-      return null;
-    }
-
+    if (!response.ok) return null;
     const data = await response.json();
-    return data.lastUpdated as number;
+    return typeof data.rev === 'number' ? data.rev : null;
   } catch (error) {
-    console.error('Check cloud timestamp error:', error);
+    console.error('Check cloud revision error:', error);
     return null;
   }
 }
 
-// Check if cloud has newer data and pull if needed
+// Poll: when another phone has saved since our last sync, sync (which also
+// uploads anything this phone has not sent yet).
 export async function pollForChanges(): Promise<{ updated: boolean; state?: HouseholdState }> {
-  const cloudTimestamp = await checkCloudTimestamp();
-  if (cloudTimestamp === null) {
+  const cloudRev = await checkCloudRevision();
+  if (cloudRev === null || cloudRev === getCloudRev()) {
     return { updated: false };
   }
 
-  const localState = getState();
-
-  // Cloud has newer data - fetch full state
-  if (cloudTimestamp > localState.lastUpdated) {
-    const cloudState = await syncFromCloud();
-    if (cloudState) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudState));
-      return { updated: true, state: cloudState };
-    }
-  }
-
-  return { updated: false };
+  const before = getState();
+  await syncToCloud();
+  const after = getState();
+  return sameContent(before, after) ? { updated: false } : { updated: true, state: after };
 }
 
 // Join an existing household by code
@@ -214,9 +242,10 @@ export async function joinHousehold(code: string): Promise<{ success: boolean; s
     const data = await response.json();
     const state = data.state as HouseholdState;
 
-    // Save the code and state locally
+    // Joining adopts the household's data on this phone
     setHouseholdCode(code);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    writeLocal(state);
+    setCloudRev(state.rev);
 
     return { success: true, state };
   } catch (error) {
@@ -246,8 +275,10 @@ export async function createHousehold(name?: string): Promise<{ success: boolean
       return { success: false, error: 'Failed to create household' };
     }
 
+    const data = await response.json() as { state?: HouseholdState };
     setHouseholdCode(code);
-    saveState(state);
+    writeLocal(data.state ?? state);
+    setCloudRev(data.state?.rev);
 
     return { success: true, code };
   } catch (error) {
@@ -266,29 +297,15 @@ export function getHouseholdName(): string | null {
 export async function updateHouseholdName(name: string): Promise<boolean> {
   const state = getState();
   state.householdName = name;
+  state.householdNameUpdatedAt = Date.now();
   saveState(state);
   return true;
 }
 
-// Merge cloud state with local state (cloud wins for conflicts based on lastUpdated)
+// Two-way sync: upload local changes and merge in everyone else's.
 export async function pullAndMerge(): Promise<HouseholdState> {
-  const localState = getState();
-  const cloudState = await syncFromCloud();
-
-  if (!cloudState) {
-    // No cloud state, use local
-    return localState;
-  }
-
-  // If cloud is newer, use cloud state
-  if (cloudState.lastUpdated > localState.lastUpdated) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudState));
-    return cloudState;
-  }
-
-  // Local is newer, push to cloud
   await syncToCloud();
-  return localState;
+  return getState();
 }
 
 // Generate unique ID
@@ -322,7 +339,7 @@ export function addInventoryItem(item: Omit<InventoryItem, 'id' | 'addedAt' | 'u
 
 export function updateInventoryItem(id: string, updates: Partial<InventoryItem>): InventoryItem | null {
   const state = getState();
-  const index = state.inventory.findIndex(item => item.id === id);
+  const index = state.inventory.findIndex(item => item.id === id && isLive(item));
 
   if (index === -1) return null;
 
@@ -338,17 +355,19 @@ export function updateInventoryItem(id: string, updates: Partial<InventoryItem>)
 
 export function removeInventoryItem(id: string): boolean {
   const state = getState();
-  const index = state.inventory.findIndex(item => item.id === id);
+  const index = state.inventory.findIndex(item => item.id === id && isLive(item));
 
   if (index === -1) return false;
 
-  state.inventory.splice(index, 1);
+  // Keep a tombstone so other phones learn about the deletion.
+  const now = Date.now();
+  state.inventory[index] = { ...state.inventory[index], deletedAt: now, updatedAt: now };
   saveState(state);
   return true;
 }
 
 export function getInventoryItems(): InventoryItem[] {
-  return getState().inventory;
+  return getState().inventory.filter(isLive);
 }
 
 // =============================================================================
@@ -360,16 +379,18 @@ export function addGroceryItem(item: Omit<GroceryItem, 'id' | 'addedAt' | 'check
 
   // Check if item with same name already exists (case-insensitive)
   const existingItem = state.groceryList.find(
-    i => i.name.toLowerCase() === item.name.toLowerCase()
+    i => isLive(i) && i.name.toLowerCase() === item.name.toLowerCase()
   );
   if (existingItem) {
     return null; // Item already exists, don't add duplicate
   }
 
+  const now = Date.now();
   const newItem: GroceryItem = {
     ...item,
     id: generateId(),
-    addedAt: Date.now(),
+    addedAt: now,
+    updatedAt: now,
     checked: false,
   };
 
@@ -380,34 +401,39 @@ export function addGroceryItem(item: Omit<GroceryItem, 'id' | 'addedAt' | 'check
 
 export function toggleGroceryItem(id: string): boolean {
   const state = getState();
-  const item = state.groceryList.find(i => i.id === id);
+  const item = state.groceryList.find(i => i.id === id && isLive(i));
 
   if (!item) return false;
 
   item.checked = !item.checked;
+  item.updatedAt = Date.now();
   saveState(state);
   return true;
 }
 
 export function removeGroceryItem(id: string): boolean {
   const state = getState();
-  const index = state.groceryList.findIndex(item => item.id === id);
+  const index = state.groceryList.findIndex(item => item.id === id && isLive(item));
 
   if (index === -1) return false;
 
-  state.groceryList.splice(index, 1);
+  const now = Date.now();
+  state.groceryList[index] = { ...state.groceryList[index], deletedAt: now, updatedAt: now };
   saveState(state);
   return true;
 }
 
 export function clearCheckedGroceryItems(): void {
   const state = getState();
-  state.groceryList = state.groceryList.filter(item => !item.checked);
+  const now = Date.now();
+  state.groceryList = state.groceryList.map(item =>
+    item.checked && isLive(item) ? { ...item, deletedAt: now, updatedAt: now } : item
+  );
   saveState(state);
 }
 
 export function getGroceryItems(): GroceryItem[] {
-  return getState().groceryList;
+  return getState().groceryList.filter(isLive);
 }
 
 // =============================================================================
@@ -429,7 +455,7 @@ export function logMeal(log: Omit<MealLog, 'id' | 'createdAt'>): MealLog {
 }
 
 export function getMealLogs(): MealLog[] {
-  return getState().mealLog;
+  return getState().mealLog.filter(isLive);
 }
 
 // =============================================================================

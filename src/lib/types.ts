@@ -35,6 +35,7 @@ export interface InventoryItem {
   confidence: ConfidenceLevel;
   addedAt: number; // timestamp
   updatedAt: number; // timestamp
+  deletedAt?: number; // tombstone: kept so other phones learn about the deletion
 }
 
 // Ingredient Slot - defines what a meal pattern accepts
@@ -102,6 +103,8 @@ export interface GroceryItem {
   priority: 'urgent' | 'replenish' | 'opportunity' | 'manual';
   checked: boolean;
   addedAt: number;
+  updatedAt?: number; // last change (check/uncheck); older items fall back to addedAt
+  deletedAt?: number; // tombstone
 }
 
 // Meal Log - record of what was eaten
@@ -113,6 +116,7 @@ export interface MealLog {
   description?: string;
   itemsUsed: string[]; // inventory item IDs
   createdAt: number;
+  deletedAt?: number; // tombstone
 }
 
 // Household State - the complete data model
@@ -123,6 +127,8 @@ export interface HouseholdState {
   lastUpdated: number;
   householdCode?: string; // for sync
   householdName?: string; // custom name for the household (e.g., "Cal's Kitchen")
+  householdNameUpdatedAt?: number;
+  rev?: number; // server revision, incremented on every cloud save
 }
 
 // Common Item - predefined item for quick add

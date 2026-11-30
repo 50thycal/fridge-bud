@@ -7,6 +7,7 @@ import {
   addInventoryItem,
   updateInventoryItem,
   removeInventoryItem,
+  DATA_CHANGED_EVENT,
 } from '@/lib/storage';
 
 export function useInventory() {
@@ -17,6 +18,11 @@ export function useInventory() {
   useEffect(() => {
     setItems(getInventoryItems());
     setLoading(false);
+
+    // Another phone's changes arrived through sync.
+    const reload = () => setItems(getInventoryItems());
+    window.addEventListener(DATA_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, reload);
   }, []);
 
   // Add item

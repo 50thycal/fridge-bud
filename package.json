@@ -9,7 +9,8 @@
     "lint": "eslint",
     "validate:food": "node scripts/validate-food.mjs",
     "test:food": "node --test scripts/food.test.mjs scripts/meal-matching.test.mjs",
-    "prebuild": "npm run validate:food"
+    "prebuild": "npm run validate:food",
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "@vercel/kv": "^3.0.0",
