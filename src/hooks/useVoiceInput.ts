@@ -4,6 +4,14 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { VoiceState, LLMParseResult, InventoryItem, MealPattern } from '@/lib/types';
 import { SpeechListener, isSpeechRecognitionSupported } from '@/lib/voice/speech';
 import { interpretSpeech } from '@/lib/voice/interpret';
+import { parseItemList } from '@/lib/voice/list-import';
+
+// Other screens send pasted lists to the review overlay with this event.
+export const REVIEW_LIST_EVENT = 'fridgebud:review-list';
+
+export function requestListReview(text: string) {
+  window.dispatchEvent(new CustomEvent(REVIEW_LIST_EVENT, { detail: text }));
+}
 
 // Voice input runs entirely on the phone: built-in speech recognition for the
 // words, the keyword parser for the meaning. When speech recognition is not
@@ -31,6 +39,7 @@ export interface UseVoiceInputReturn {
   cancelRecording: () => void;
   startTyping: () => void;
   submitText: (text: string) => void;
+  reviewList: (text: string) => void;
   confirmResult: () => void;
   clearResult: () => void;
 
@@ -72,6 +81,27 @@ export function useVoiceInput(options: UseVoiceInputOptions = {}): UseVoiceInput
     setParsedResult(interpretSpeech(spoken, inventory, patterns, recent));
     setState('reviewing');
   }, [fail]);
+
+  // A pasted list (or ChatGPT's reply to the photo prompt) -> review screen.
+  const reviewList = useCallback((text: string) => {
+    const { currentInventory: inventory } = contextRef.current;
+    const result = parseItemList(text, inventory);
+    if (result.items.length === 0) {
+      fail('No food items found in that text.', false);
+      return;
+    }
+    listenerRef.current?.cancel();
+    setError(null);
+    setTranscription(null);
+    setParsedResult(result);
+    setState('reviewing');
+  }, [fail]);
+
+  useEffect(() => {
+    const onReview = (event: Event) => reviewList(String((event as CustomEvent).detail ?? ''));
+    window.addEventListener(REVIEW_LIST_EVENT, onReview);
+    return () => window.removeEventListener(REVIEW_LIST_EVENT, onReview);
+  }, [reviewList]);
 
   const startTyping = useCallback(() => {
     listenerRef.current?.cancel();
@@ -145,6 +175,7 @@ export function useVoiceInput(options: UseVoiceInputOptions = {}): UseVoiceInput
     cancelRecording,
     startTyping,
     submitText,
+    reviewList,
     confirmResult,
     clearResult,
     // Always usable: typing is the fallback when speech is unavailable.

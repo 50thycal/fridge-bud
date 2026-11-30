@@ -1,5 +1,8 @@
 import { HouseholdState, InventoryItem, GroceryItem, MealLog, MealPattern } from './types';
 import { isLive, mergeStates, sameContent } from './sync-merge';
+import { itemMatchesIngredient } from './ingredient-match';
+import { commonItems } from '../data/common-items';
+import type { IngredientCategory, StorageLocation } from './types';
 
 const STORAGE_KEY = 'fridgebud_state';
 const RECENT_ITEMS_KEY = 'fridgebud_recent';
@@ -152,6 +155,9 @@ export function saveState(state: HouseholdState): void {
 
   state.lastUpdated = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+  // Every screen showing this data reloads (several components keep copies).
+  notifyDataChanged();
 
   // Trigger background sync (debounced)
   scheduleSyncToCloud();
@@ -482,15 +488,73 @@ export function addGroceryItem(item: Omit<GroceryItem, 'id' | 'addedAt' | 'check
   return newItem;
 }
 
+// Where a bought item goes when it has no better information.
+function defaultLocationFor(category: IngredientCategory): StorageLocation {
+  if (category === 'frozen') return 'freezer';
+  if (category === 'grain' || category === 'condiment' || category === 'spice') return 'pantry';
+  return 'fridge';
+}
+
+// Same food under slightly different names ("Romaine" / "Romaine lettuce"),
+// but not a different product ("Cheese" / "Cream cheese").
+function sameFood(a: string, b: string): boolean {
+  return itemMatchesIngredient(a, b) && itemMatchesIngredient(b, a);
+}
+
+// Checking an item off the grocery list puts it in the inventory: an existing
+// item is topped up to plenty/fresh, otherwise a new one is added. Unchecking
+// undoes exactly that, so a mis-tap at the store costs nothing.
 export function toggleGroceryItem(id: string): boolean {
   const state = getState();
   const item = state.groceryList.find(i => i.id === id && isLive(i));
 
   if (!item) return false;
 
+  const now = Date.now();
   item.checked = !item.checked;
-  item.updatedAt = Date.now();
-  saveState(state);
+  item.updatedAt = now;
+
+  if (item.checked) {
+    const existing = state.inventory.find(inv => isLive(inv) && sameFood(item.name, inv.name));
+    if (existing) {
+      item.restock = {
+        itemId: existing.id,
+        created: false,
+        location: existing.location,
+        previous: { quantity: existing.quantity, freshness: existing.freshness },
+      };
+      Object.assign(existing, { quantity: 'plenty', freshness: 'fresh', updatedAt: now });
+    } else {
+      const known = commonItems.find(common => sameFood(item.name, common.name));
+      const category = item.category !== 'other' ? item.category : known?.category ?? 'other';
+      const location = known?.defaultLocation ?? defaultLocationFor(category);
+      const added: InventoryItem = {
+        id: generateId(),
+        name: item.name,
+        category,
+        location,
+        quantity: 'plenty',
+        freshness: 'fresh',
+        confidence: 'sure',
+        addedAt: now,
+        updatedAt: now,
+      };
+      state.inventory.push(added);
+      item.restock = { itemId: added.id, created: true, location };
+    }
+  } else if (item.restock) {
+    const target = state.inventory.find(inv => inv.id === item.restock!.itemId && isLive(inv));
+    if (target) {
+      if (item.restock.created) {
+        Object.assign(target, { deletedAt: now, updatedAt: now });
+      } else if (item.restock.previous) {
+        Object.assign(target, { ...item.restock.previous, updatedAt: now });
+      }
+    }
+    delete item.restock;
+  }
+
+  saveState(state); // also refreshes inventory screens
   return true;
 }
 

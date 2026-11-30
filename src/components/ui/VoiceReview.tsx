@@ -78,7 +78,7 @@ function ItemsReview({ result, onConfirm, onCancel }: ItemsReviewProps) {
       ...item,
       id: `temp-${index}-${Date.now()}`,
       selected: true,
-      duplicateAction: item.possibleDuplicate ? 'add' : undefined,
+      duplicateAction: item.possibleDuplicate ? 'update_quantity' : undefined, // already have it: top it up by default
     }))
   );
 
