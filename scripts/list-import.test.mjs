@@ -14,7 +14,7 @@ test('ChatGPT photo format: name with location and quantity', () => {
 
 test('plain, comma, and numbered lists map to known items and their usual place', () => {
   assert.deepEqual(rows('milk\n2 avocados\n1. Bananas\neggs, bread and cheddar cheese'), [
-    ['Milk', 'fridge', 'plenty'], ['Avocado', 'fridge', 'plenty'], ['Bananas', 'pantry', 'plenty'],
+    ['Milk', 'fridge', 'plenty'], ['Avocado', 'pantry', 'plenty'], ['Bananas', 'pantry', 'plenty'],
     ['Eggs', 'fridge', 'plenty'], ['Bread', 'pantry', 'plenty'], ['Cheddar cheese', 'fridge', 'plenty'],
   ]);
 });

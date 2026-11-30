@@ -12,6 +12,7 @@ const entries = [
   { name: 'Bananas', aliases: [], category: 'fruit', bestStorage: 'pantry', days: { pantry: [2, 7], fridge: [7, 14], freezer: [60, 90] }, afterOpening: null, tip: '', source: 'FoodKeeper' },
   { name: 'Rice (dry white)', aliases: ['Rice'], category: 'grain', bestStorage: 'pantry', days: { pantry: [730, 730], fridge: null, freezer: null }, afterOpening: null, tip: '', source: 'FoodKeeper' },
   { name: 'Tomatoes', aliases: [], category: 'vegetable', bestStorage: 'pantry', days: { pantry: [3, 5], fridge: [7, 14], freezer: null }, afterOpening: null, tip: '', source: 'Extension' },
+  { name: 'Mayo', aliases: [], category: 'condiment', bestStorage: 'pantry', days: { pantry: [90, 180], fridge: null, freezer: null }, afterOpening: 'Refrigerate after opening; use within 2 months.', tip: '', source: 'FoodKeeper' },
 ];
 const item = (name, location, daysAgo, extra = {}) => ({ name, location, addedAt: NOW - 30 * DAY, boughtAt: NOW - daysAgo * DAY, freshness: 'fresh', ...extra });
 const est = (name, location, daysAgo, extra) => estimateSpoilage(item(name, location, daysAgo, extra), NOW, entries);
@@ -47,6 +48,11 @@ test('location matters: freezer keeps longer, and a better place is suggested', 
   const notThere = est('Rice', 'fridge', 1);
   assert.equal(notThere.window, null);
   assert.equal(notThere.betterLocation, 'pantry');
+});
+
+test('an opened jar in the fridge is not told to move to the pantry', () => {
+  assert.equal(est('Mayo', 'fridge', 3).betterLocation, null);
+  assert.equal(est('Mayo', 'pantry', 3).status, 'fresh');
 });
 
 test('"Still good" quiets a past-date item for a while, then it asks again', () => {

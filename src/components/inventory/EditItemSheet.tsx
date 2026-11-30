@@ -139,10 +139,11 @@ export function EditItemSheet({ item, onUpdate, onDelete, onClose }: EditItemShe
 
 function formatWindow(range: [number, number]): string {
   const [min, max] = range;
-  if (max >= 365) return `${Math.round(min / 30)}-${Math.round(max / 30)} months`;
-  if (max >= 60) return `${Math.round(min / 30)}-${Math.round(max / 30)} months`;
-  if (max >= 14) return `${Math.round(min / 7)}-${Math.round(max / 7)} weeks`;
-  return min === max ? `${min} days` : `${min}-${max} days`;
+  const span = (a: number, b: number, unit: string) => (a === b ? `${a} ${unit}${a === 1 ? '' : 's'}` : `${a}-${b} ${unit}s`);
+  if (max >= 730) return span(Math.round(min / 365), Math.round(max / 365), 'year');
+  if (max >= 60) return span(Math.round(min / 30), Math.round(max / 30), 'month');
+  if (max >= 14) return span(Math.round(min / 7), Math.round(max / 7), 'week');
+  return span(min, max, 'day');
 }
 
 // How long this food keeps in each place and where it lasts best.

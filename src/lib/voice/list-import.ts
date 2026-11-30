@@ -133,7 +133,9 @@ export function parseItemList(text: string, currentInventory: InventoryItem[] = 
 
       const shelf = findShelfLife(name);
       const category = known?.category ?? shelf?.category ?? 'other';
-      const location = candidate.location ?? sectionLocation ?? shelf?.bestStorage ?? known?.defaultLocation ?? defaultLocationFor(category);
+      // Curated quick-add defaults first (they assume an opened jar of mayo lives
+      // in the fridge), then the researched best storage.
+      const location = candidate.location ?? sectionLocation ?? known?.defaultLocation ?? shelf?.bestStorage ?? defaultLocationFor(category);
       const duplicate = currentInventory.find(inv => !inv.deletedAt && sameFood(inv.name, name));
       const confidence = candidate.unsure ? 0.5 : known ? 0.95 : 0.8;
 

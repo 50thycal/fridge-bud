@@ -558,7 +558,7 @@ export function toggleGroceryItem(id: string): boolean {
       const known = commonItems.find(common => sameFood(item.name, common.name));
       const shelf = findShelfLife(item.name);
       const category = item.category !== 'other' ? item.category : known?.category ?? shelf?.category ?? 'other';
-      const location = shelf?.bestStorage ?? known?.defaultLocation ?? defaultLocationFor(category);
+      const location = known?.defaultLocation ?? shelf?.bestStorage ?? defaultLocationFor(category);
       const added: InventoryItem = {
         id: generateId(),
         name: item.name,

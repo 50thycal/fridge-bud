@@ -70,7 +70,10 @@ export function estimateSpoilage(
   const window = entry.days[item.location] ?? null;
   // The recommended place, even when another keeps it longer (tomatoes and
   // bananas are best on the counter for flavor and ripening).
-  const betterLocation = item.location !== entry.bestStorage ? entry.bestStorage : null;
+  // A jar kept in the fridge whose guidance says "refrigerate after opening" is
+  // simply open: the unopened pantry advice doesn't apply to it.
+  const openedInFridge = item.location === 'fridge' && !entry.days.fridge && /refrigerat/i.test(entry.afterOpening ?? '');
+  const betterLocation = item.location !== entry.bestStorage && !openedInFridge ? entry.bestStorage : null;
   const since = Math.max(0, Math.floor((now - (item.boughtAt ?? item.addedAt)) / DAY_MS));
 
   if (!window) {
