@@ -5,6 +5,7 @@ import { useInventory } from '@/hooks/useInventory';
 import { InventoryItemCard } from '@/components/inventory/InventoryItem';
 import { AddItemSheet } from '@/components/inventory/AddItemSheet';
 import { EditItemSheet } from '@/components/inventory/EditItemSheet';
+import { AddFromListSheet } from '@/components/inventory/AddFromListSheet';
 import { Button } from '@/components/ui/Button';
 import { BottomNav } from '@/components/ui/BottomNav';
 import { InventoryItem, StorageLocation } from '@/lib/types';
@@ -12,6 +13,7 @@ import { InventoryItem, StorageLocation } from '@/lib/types';
 export default function InventoryPage() {
   const { items, add, update, remove, getByLocation } = useInventory();
   const [showAddSheet, setShowAddSheet] = useState(false);
+  const [showListSheet, setShowListSheet] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [activeTab, setActiveTab] = useState<StorageLocation | 'all'>('all');
 
@@ -28,9 +30,14 @@ export default function InventoryPage() {
         <div className="p-4">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-2xl font-bold">Inventory</h1>
-            <Button onClick={() => setShowAddSheet(true)} size="md">
-              + Add
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => setShowListSheet(true)} size="md">
+                List / photo
+              </Button>
+              <Button onClick={() => setShowAddSheet(true)} size="md">
+                + Add
+              </Button>
+            </div>
           </div>
 
           {/* Location Tabs */}
@@ -118,6 +125,8 @@ export default function InventoryPage() {
       </div>
 
       {/* Sheets */}
+      {showListSheet && <AddFromListSheet onClose={() => setShowListSheet(false)} />}
+
       {showAddSheet && (
         <AddItemSheet
           onAdd={add}

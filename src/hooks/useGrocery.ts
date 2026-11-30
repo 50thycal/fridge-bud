@@ -39,7 +39,7 @@ export function useGrocery(inventory: InventoryItem[]) {
   ) => {
     const newItem = addGroceryItem({ name, category, reason, priority });
     if (newItem) {
-      setItems(prev => [...prev, newItem]);
+      setItems(getGroceryItems());
     }
     return newItem;
   }, []);
@@ -48,9 +48,7 @@ export function useGrocery(inventory: InventoryItem[]) {
   const toggle = useCallback((id: string) => {
     const success = toggleGroceryItem(id);
     if (success) {
-      setItems(prev => prev.map(item =>
-        item.id === id ? { ...item, checked: !item.checked } : item
-      ));
+      setItems(getGroceryItems());
     }
     return success;
   }, []);
@@ -59,7 +57,7 @@ export function useGrocery(inventory: InventoryItem[]) {
   const remove = useCallback((id: string) => {
     const success = removeGroceryItem(id);
     if (success) {
-      setItems(prev => prev.filter(item => item.id !== id));
+      setItems(getGroceryItems());
     }
     return success;
   }, []);
@@ -67,7 +65,7 @@ export function useGrocery(inventory: InventoryItem[]) {
   // Clear checked items
   const clearChecked = useCallback(() => {
     clearCheckedGroceryItems();
-    setItems(prev => prev.filter(item => !item.checked));
+    setItems(getGroceryItems());
   }, []);
 
   // Get derived suggestions

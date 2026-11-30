@@ -28,7 +28,7 @@ export function useInventory() {
   // Add item
   const add = useCallback((item: Omit<InventoryItem, 'id' | 'addedAt' | 'updatedAt'>) => {
     const newItem = addInventoryItem(item);
-    setItems(prev => [...prev, newItem]);
+    setItems(getInventoryItems());
     return newItem;
   }, []);
 
@@ -36,7 +36,7 @@ export function useInventory() {
   const update = useCallback((id: string, updates: Partial<InventoryItem>) => {
     const updated = updateInventoryItem(id, updates);
     if (updated) {
-      setItems(prev => prev.map(item => item.id === id ? updated : item));
+      setItems(getInventoryItems());
     }
     return updated;
   }, []);
@@ -45,7 +45,7 @@ export function useInventory() {
   const remove = useCallback((id: string) => {
     const success = removeInventoryItem(id);
     if (success) {
-      setItems(prev => prev.filter(item => item.id !== id));
+      setItems(getInventoryItems());
     }
     return success;
   }, []);

@@ -130,14 +130,17 @@ export default function GroceryPage() {
         {checkedItems.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-medium text-zinc-400 uppercase tracking-wide">
-                Got It ({checkedItems.length})
-              </h2>
+              <div>
+                <h2 className="text-sm font-medium text-zinc-400 uppercase tracking-wide">
+                  Got It ({checkedItems.length})
+                </h2>
+                <p className="text-xs text-zinc-600 mt-0.5">Added to inventory. Tap to undo.</p>
+              </div>
               <Button variant="ghost" size="sm" onClick={clearChecked}>
                 Clear
               </Button>
             </div>
-            <div className="space-y-2 opacity-60">
+            <div className="space-y-2 opacity-70">
               {checkedItems.map((item) => (
                 <Card
                   key={item.id}
@@ -152,6 +155,11 @@ export default function GroceryPage() {
                   </div>
                   <div className="flex-1">
                     <div className="font-medium text-zinc-400 line-through">{item.name}</div>
+                    {item.restock && (
+                      <div className="text-xs text-green-500/80">
+                        {item.restock.created ? `Added to ${item.restock.location}` : `Topped up in ${item.restock.location}`}
+                      </div>
+                    )}
                   </div>
                 </Card>
               ))}

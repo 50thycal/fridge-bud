@@ -105,6 +105,14 @@ export interface GroceryItem {
   addedAt: number;
   updatedAt?: number; // last change (check/uncheck); older items fall back to addedAt
   deletedAt?: number; // tombstone
+  // Set while checked: the inventory item this purchase added or topped up,
+  // so unchecking can undo it.
+  restock?: {
+    itemId: string;
+    created: boolean;
+    location: StorageLocation;
+    previous?: { quantity: QuantityLevel; freshness: FreshnessState };
+  };
 }
 
 // Meal Log - record of what was eaten
