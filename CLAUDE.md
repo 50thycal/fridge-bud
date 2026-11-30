@@ -171,7 +171,7 @@ This is a **shared terminal**, not a personal app:
 - Local storage (IndexedDB) for offline-first data
 - Vercel KV for cross-device sync
 - PWA manifest for full-screen iPad installation
-- Voice input via Web Audio API + server-side transcription
+- Voice input on the phone itself: built-in speech recognition (Web Speech API) plus a keyword parser, with typed/keyboard-dictation fallback. No AI model or API key.
 
 **Architecture:**
 - iPad is source of truth, writes to local storage + syncs to Vercel KV
