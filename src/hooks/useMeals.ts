@@ -31,8 +31,12 @@ export function useMeals(inventory: InventoryItem[], devicePatterns: MealPattern
     const ready = pool.filter(o => o.frictionLevel === 'ready');
     const agingReady = ready.filter(o => o.usesAgingItems.length > 0);
     const otherReady = ready.filter(o => o.usesAgingItems.length === 0);
-    const agingAlmost = pool.filter(o => o.frictionLevel === 'oneAway' && o.usesAgingItems.length > 0);
-    return [...agingReady, ...otherReady, ...agingAlmost].slice(0, 5);
+    // Then meals one ingredient away (aging items first), so there is always
+    // something useful to show once there is food in the house.
+    const almost = pool.filter(o => o.frictionLevel === 'oneAway');
+    const agingAlmost = almost.filter(o => o.usesAgingItems.length > 0);
+    const otherAlmost = almost.filter(o => o.usesAgingItems.length === 0);
+    return [...agingReady, ...otherReady, ...agingAlmost, ...otherAlmost].slice(0, 5);
   }, [pool]);
 
   return {

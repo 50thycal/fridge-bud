@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { PullToRefresh } from '@/components/sync/PullToRefresh';
+import { useBackgroundSync } from '@/hooks/useSync';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [refreshKey, setRefreshKey] = useState(0);
+  useBackgroundSync();
 
   const handleRefresh = useCallback(() => {
     // Increment key to trigger re-render of children

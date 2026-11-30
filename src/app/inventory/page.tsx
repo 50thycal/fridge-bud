@@ -73,7 +73,7 @@ export default function InventoryPage() {
                 <h2 className="text-sm font-medium text-yellow-500 mb-3 uppercase tracking-wide">
                   Use Soon ({urgentItems.length})
                 </h2>
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-2">
                   {urgentItems.map((item) => (
                     <InventoryItemCard
                       key={item.id}
@@ -94,7 +94,7 @@ export default function InventoryPage() {
                     Other Items ({normalItems.length})
                   </h2>
                 )}
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-2">
                   {normalItems.map((item) => (
                     <InventoryItemCard
                       key={item.id}

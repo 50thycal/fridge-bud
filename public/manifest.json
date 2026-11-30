@@ -1,7 +1,7 @@
 {
   "name": "FridgeBud",
   "short_name": "FridgeBud",
-  "description": "Household food inventory and meal planning",
+  "description": "What we have, what we can make, and what to buy, shared between our phones",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",

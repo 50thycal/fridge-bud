@@ -10,6 +10,74 @@ const CLOUD_REV_KEY = 'fridgebud_cloud_rev';
 
 // Fired on window whenever a sync changes what the screen should show.
 export const DATA_CHANGED_EVENT = 'fridgebud:data-changed';
+// Fired when the household connection or sync status changes, so every
+// component showing sync state (badge, sync sheet) stays in agreement.
+export const SYNC_STATE_EVENT = 'fridgebud:sync-state';
+
+export type SyncStatus = 'disconnected' | 'syncing' | 'synced' | 'error';
+
+export interface SyncSnapshot {
+  householdCode: string | null;
+  householdName: string | null;
+  syncStatus: SyncStatus;
+  lastSynced: number | null;
+}
+
+let lastSyncResult: 'ok' | 'error' | null = null;
+let lastSyncedAt: number | null = null;
+let syncSnapshot: SyncSnapshot | null = null;
+
+export const SERVER_SYNC_SNAPSHOT: SyncSnapshot = {
+  householdCode: null,
+  householdName: null,
+  syncStatus: 'disconnected',
+  lastSynced: null,
+};
+
+function emit(eventName: string): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+    window.dispatchEvent(new Event(eventName));
+  }
+}
+
+function syncStateChanged(): void {
+  syncSnapshot = null;
+  emit(SYNC_STATE_EVENT);
+}
+
+// Stable snapshot for useSyncExternalStore: rebuilt only after a change.
+export function getSyncSnapshot(): SyncSnapshot {
+  if (typeof window === 'undefined') return SERVER_SYNC_SNAPSHOT;
+  if (!syncSnapshot) {
+    const householdCode = getHouseholdCode();
+    const syncStatus: SyncStatus = !householdCode
+      ? 'disconnected'
+      : currentSync
+        ? 'syncing'
+        : lastSyncResult === 'error'
+          ? 'error'
+          : 'synced';
+    syncSnapshot = {
+      householdCode,
+      householdName: householdCode ? getHouseholdName() : null,
+      syncStatus,
+      lastSynced: householdCode ? lastSyncedAt : null,
+    };
+  }
+  return syncSnapshot;
+}
+
+export function subscribeToSyncState(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  // A sync can also change the household name.
+  const handleData = () => { syncSnapshot = null; onChange(); };
+  window.addEventListener(SYNC_STATE_EVENT, onChange);
+  window.addEventListener(DATA_CHANGED_EVENT, handleData);
+  return () => {
+    window.removeEventListener(SYNC_STATE_EVENT, onChange);
+    window.removeEventListener(DATA_CHANGED_EVENT, handleData);
+  };
+}
 
 // Sync status tracking
 let currentSync: Promise<boolean> | null = null;
@@ -39,12 +107,16 @@ export function getHouseholdCode(): string | null {
 export function setHouseholdCode(code: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(HOUSEHOLD_CODE_KEY, code);
+  syncStateChanged();
 }
 
 export function clearHouseholdCode(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(HOUSEHOLD_CODE_KEY);
   localStorage.removeItem(CLOUD_REV_KEY);
+  lastSyncResult = null;
+  lastSyncedAt = null;
+  syncStateChanged();
 }
 
 export function generateHouseholdCode(): string {
@@ -95,9 +167,7 @@ function writeLocal(state: HouseholdState): void {
 }
 
 function notifyDataChanged(): void {
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
-    window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
-  }
+  emit(DATA_CHANGED_EVENT);
 }
 
 function getCloudRev(): number {
@@ -160,13 +230,19 @@ export function syncToCloud(): Promise<boolean> {
     syncPending = true;
     return currentSync;
   }
-  currentSync = runSync().finally(() => {
+  currentSync = runSync().then(ok => {
+    lastSyncResult = ok ? 'ok' : 'error';
+    if (ok) lastSyncedAt = Date.now();
+    return ok;
+  }).finally(() => {
     currentSync = null;
+    syncStateChanged();
     if (syncPending) {
       syncPending = false;
       void syncToCloud();
     }
   });
+  syncStateChanged(); // now "syncing"
   return currentSync;
 }
 
@@ -246,6 +322,9 @@ export async function joinHousehold(code: string): Promise<{ success: boolean; s
     setHouseholdCode(code);
     writeLocal(state);
     setCloudRev(state.rev);
+    lastSyncResult = 'ok';
+    lastSyncedAt = Date.now();
+    syncStateChanged();
 
     return { success: true, state };
   } catch (error) {
@@ -279,6 +358,9 @@ export async function createHousehold(name?: string): Promise<{ success: boolean
     setHouseholdCode(code);
     writeLocal(data.state ?? state);
     setCloudRev(data.state?.rev);
+    lastSyncResult = 'ok';
+    lastSyncedAt = Date.now();
+    syncStateChanged();
 
     return { success: true, code };
   } catch (error) {
@@ -299,6 +381,7 @@ export async function updateHouseholdName(name: string): Promise<boolean> {
   state.householdName = name;
   state.householdNameUpdatedAt = Date.now();
   saveState(state);
+  syncStateChanged();
   return true;
 }
 

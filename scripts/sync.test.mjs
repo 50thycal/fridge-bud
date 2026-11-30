@@ -173,7 +173,7 @@ test('polling syncs only when another phone saved, and refreshes the screen', as
   const result = await zoe.storage.pollForChanges();
   assert.equal(result.updated, true);
   assert.deepEqual(names(zoe.storage.getInventoryItems()), ['Salmon']);
-  assert.deepEqual(plain(zoe.events), ['fridgebud:data-changed']);
+  assert.deepEqual(plain(zoe.events.filter(e => e === 'fridgebud:data-changed')), ['fridgebud:data-changed']);
 });
 
 test('joining adopts the household data and records its revision', async () => {
@@ -232,4 +232,39 @@ test('household name follows the most recent rename; legacy states merge', () =>
   assert.deepEqual(names(merged.inventory), ['Kale']);
   assert.deepEqual(names(merged.groceryList), ['Milk']);
   assert.deepEqual(plain(mergeStates(renamed, legacy, 10)), plain(merged));
+});
+
+test('sync status is shared: connecting, syncing, synced, failed, disconnected', async () => {
+  const server = fakeServer();
+  let failNext = false;
+  const flaky = { fetch: async (...args) => (failNext ? { ok: false, status: 500, statusText: '500', json: async () => ({}) } : server.fetch(...args)) };
+  const calvin = phone(flaky);
+  const { storage, events } = calvin;
+
+  storage.clearHouseholdCode();
+  assert.equal(storage.getSyncSnapshot().syncStatus, 'disconnected');
+
+  const created = await storage.createHousehold('Cal and Zoe');
+  assert.equal(created.success, true);
+  let snap = plain(storage.getSyncSnapshot());
+  assert.equal(snap.syncStatus, 'synced');
+  assert.equal(snap.householdName, 'Cal and Zoe');
+  assert.equal(snap.householdCode, created.code);
+  assert.ok(snap.lastSynced);
+  assert.ok(events.includes('fridgebud:sync-state'));
+
+  // The same snapshot object is returned until something changes.
+  assert.equal(storage.getSyncSnapshot(), storage.getSyncSnapshot());
+
+  const running = storage.syncToCloud();
+  assert.equal(storage.getSyncSnapshot().syncStatus, 'syncing');
+  await running;
+  assert.equal(storage.getSyncSnapshot().syncStatus, 'synced');
+
+  failNext = true;
+  await storage.syncToCloud();
+  assert.equal(storage.getSyncSnapshot().syncStatus, 'error');
+
+  storage.clearHouseholdCode();
+  assert.equal(storage.getSyncSnapshot().syncStatus, 'disconnected');
 });

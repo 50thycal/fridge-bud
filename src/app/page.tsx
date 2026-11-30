@@ -93,7 +93,7 @@ export default function HomePage() {
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold">Tonight&apos;s Options</h2>
-            <Link href="/meals" className="text-green-500 text-sm font-medium">
+            <Link href="/meals" className="text-green-500 text-sm font-medium py-3 pl-4 -my-3">
               See all →
             </Link>
           </div>
@@ -106,7 +106,9 @@ export default function HomePage() {
                     <div>
                       <div className="font-semibold text-white">{opportunity.pattern.name}</div>
                       <div className="text-sm text-zinc-400">
-                        {opportunity.satisfied.length} ingredients ready
+                        {opportunity.frictionLevel === 'ready'
+                          ? `${opportunity.satisfied.length} ingredients ready`
+                          : `Need ${opportunity.missing.map(m => m.specificItems?.[0] || m.role).join(', ')}`}
                         {opportunity.pattern.preparedBy && ` · ${opportunity.pattern.preparedBy} cooks`}
                       </div>
                     </div>
@@ -126,10 +128,21 @@ export default function HomePage() {
             </div>
           ) : (
             <Card className="text-center py-8">
-              <p className="text-zinc-500 mb-2">No meal suggestions yet</p>
-              <Link href="/inventory">
-                <Button size="sm">Add some items</Button>
-              </Link>
+              {inventory.length === 0 ? (
+                <>
+                  <p className="text-zinc-500 mb-3">Add what you have to see what you can make</p>
+                  <Link href="/inventory">
+                    <Button size="md">Add some items</Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p className="text-zinc-500 mb-3">Nothing is close yet. See what each meal needs.</p>
+                  <Link href="/meals">
+                    <Button size="md">See meals</Button>
+                  </Link>
+                </>
+              )}
             </Card>
           )}
         </section>
