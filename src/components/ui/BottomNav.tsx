@@ -77,10 +77,10 @@ export function BottomNav() {
       });
     } else if (parsedResult?.intent === 'remove_items') {
       reviewedItems.forEach(reviewedItem => {
-        // Find existing item by name (case-insensitive)
-        const existingItem = items.find(
-          inv => inv.name.toLowerCase() === reviewedItem.name.toLowerCase()
-        );
+        // The first-pass review already matched it to an inventory item.
+        const existingItem =
+          items.find(inv => inv.id === reviewedItem.duplicateItemId) ??
+          items.find(inv => inv.name.toLowerCase() === reviewedItem.name.toLowerCase());
         if (existingItem) {
           remove(existingItem.id);
         }

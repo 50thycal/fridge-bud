@@ -211,6 +211,18 @@ export interface LLMParsedItem {
   reasoning: string;
   locationOverridden: boolean;
   originalLocation?: StorageLocation;
+  // From the automatic first-pass review (src/lib/voice/review-assist.ts).
+  selected?: boolean; // start unticked when there is nothing to act on
+  notes?: { tone: 'info' | 'warn'; text: string }[];
+  suggestions?: ReviewSuggestion[];
+}
+
+// A one-tap change offered on the review screen.
+export interface ReviewSuggestion {
+  id: string;
+  kind: 'rename' | 'location';
+  label: string;
+  patch: Partial<Pick<LLMParsedItem, 'name' | 'location' | 'selected'>>;
 }
 
 export interface LLMParseResult {
@@ -221,6 +233,7 @@ export interface LLMParseResult {
   extractedLocation: StorageLocation | null;
   warnings: string[];
   raw: string;
+  checkSummary?: { fixes: number; suggestions: number };
 }
 
 // LLM-parsed meal pattern for voice input
