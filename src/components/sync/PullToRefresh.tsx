@@ -100,9 +100,12 @@ export function PullToRefresh({ children, onRefresh }: PullToRefreshProps) {
 
   return (
     <div ref={containerRef} className="h-dvh overflow-auto">
-      {/* Pull indicator */}
+      {/* Pull indicator: decorative, only present while pulling or syncing,
+          and never in the way of taps on the content below */}
+      {(pullDistance > 0 || isRefreshing) && (
       <div
-        className="flex items-center justify-center overflow-hidden transition-all duration-200"
+        aria-hidden
+        className="pointer-events-none flex items-center justify-center overflow-hidden transition-all duration-200"
         style={{
           height: isRefreshing ? 50 : pullDistance,
           opacity: indicatorOpacity,
@@ -150,6 +153,7 @@ export function PullToRefresh({ children, onRefresh }: PullToRefreshProps) {
           )}
         </div>
       </div>
+      )}
 
       {/* Main content - only apply transform when actively pulling to preserve fixed positioning */}
       <div

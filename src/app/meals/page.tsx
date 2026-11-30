@@ -88,9 +88,9 @@ export default function MealsPage() {
 
       {/* Content */}
       <div className="p-4 space-y-6">
-        <Link href="/food" className="block rounded-xl border border-green-800 p-4 text-green-300">
-          Open our shared food catalog →
-          <span className="block text-sm text-zinc-400 mt-1">Household meals come from the catalog. Meals added or edited here are drafts on this device; export them from the catalog page to save them through GitHub.</span>
+        <Link href="/food" className="flex items-center justify-between rounded-xl border border-green-900 px-4 py-3 min-h-[44px] text-green-300 text-sm">
+          <span>Shared food catalog</span>
+          <span aria-hidden>→</span>
         </Link>
         {viewMode === 'suggestions' ? (
           <SuggestionsView

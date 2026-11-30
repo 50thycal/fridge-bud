@@ -7,7 +7,7 @@ interface SyncIndicatorProps {
 }
 
 export function SyncIndicator({ onClick }: SyncIndicatorProps) {
-  const { householdCode, syncStatus, isConnected } = useSync();
+  const { householdCode, householdName, syncStatus, isConnected } = useSync();
 
   const getStatusColor = () => {
     if (!isConnected) return 'bg-zinc-600';
@@ -22,11 +22,11 @@ export function SyncIndicator({ onClick }: SyncIndicatorProps) {
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg px-3 py-1.5 transition-colors"
+      className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg px-3 py-2.5 min-h-[44px] transition-colors"
     >
       <div className={`w-2 h-2 rounded-full ${getStatusColor()}`} />
-      <span className="text-sm text-zinc-300">
-        {isConnected ? householdCode : 'Not synced'}
+      <span className="text-sm text-zinc-300 max-w-[9rem] truncate">
+        {isConnected ? (householdName || householdCode) : 'Not synced'}
       </span>
     </button>
   );

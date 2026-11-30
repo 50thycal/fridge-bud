@@ -1,10 +1,16 @@
 # FridgeBud - Project North Star
 
-> A domestic decision-offloading system that lives on your fridge
+> A domestic decision-offloading system shared between our phones
 
-## Shared food catalog (current scope)
+## Current setup (read first)
 
-The repository now also owns recipes and food ideas. Read `AGENTS.md` and `data/food/README.md` first. `data/food/catalog.json` on main is authoritative for food conversations; `/food` displays it. Earlier statements below excluding recipe instructions or calling the iPad the sole source of truth describe the original inventory MVP. Recipes and food ideas are now in scope; inventory remains local/cloud household state. Local meal editor changes are drafts until saved through a catalog PR.
+- **Devices:** Calvin's and Zoe's phones, installed from Safari (Add to Home Screen). The fridge-mounted iPad is retired.
+- **Hosting:** Vercel project `fridgebud` (https://fridgebud-phi.vercel.app), deployed from `main`. Household sync uses the Upstash Redis store `upstash-kv-fridge-bud`.
+- **Sync:** both phones read and write. Changes merge per item on the server (newest edit wins, deletions kept as tombstones for 30 days); see `src/lib/sync-merge.ts`.
+- **Voice:** runs on the phone (built-in speech recognition plus a keyword parser, typed fallback). No AI model or API key.
+- **Food catalog:** the repository also owns recipes and food ideas. Read `AGENTS.md` and `data/food/README.md` first. `data/food/catalog.json` on main is authoritative for food conversations; `/food` displays it; "What can I make?" matches against its active Meals V2 list. Local meal editor changes are drafts until saved through a catalog PR.
+
+Sections below are the original north star. Where they mention a fridge iPad, read "the household's phones".
 
 ## What This Is
 
@@ -23,7 +29,7 @@ The fridge is the right locus because:
 - Not a macro optimizer
 - Not a recipe marketplace
 - Not a smart fridge replacement
-- Not a personal device (it's a shared household terminal)
+- Not a personal app: both phones see one shared household
 
 ## The Three Layers
 
@@ -121,13 +127,13 @@ Score =
 
 This produces a ranked list of meal opportunities with explainable reasoning. Meals are also categorized by friction level: "ready" (all required slots filled), "oneAway" (missing one ingredient), or "needsShopping" (missing multiple).
 
-## UX Principles (Fridge-Mounted iPad)
+## UX Principles (Phones)
 
 ### Physical Context Matters
-- Always-on display (guided access / kiosk mode)
-- Glanceable from 3 feet away
+- One-handed use on a phone, often while cooking or shopping
+- Glanceable: the answer is on screen without scrolling
 - Touch-friendly for hands that might be wet/dirty
-- Works in kitchen lighting conditions
+- Installed to the home screen; works in kitchen lighting conditions
 
 ### Interaction Design
 - **Three-tap maximum** for any action
@@ -158,10 +164,9 @@ User reviews suggestions before shopping. Can accept all, dismiss, or add custom
 ## Shared Household State
 
 This is a **shared terminal**, not a personal app:
-- No logins required
-- One shared truth for the household
-- The iPad on the fridge IS the source of truth
-- Future: companion phone apps are read-only or send "requests"
+- No logins required (a household code joins a phone to the household)
+- One shared truth for the household, held on the server and merged from both phones
+- Both phones can read and write; simultaneous edits are merged, not overwritten
 
 ## Tech Stack (Decided)
 
@@ -170,12 +175,12 @@ This is a **shared terminal**, not a personal app:
 - Tailwind CSS for styling (large touch targets, glanceable UI)
 - Local storage (IndexedDB) for offline-first data
 - Vercel KV for cross-device sync
-- PWA manifest for full-screen iPad installation
+- PWA manifest for home-screen installation on phones
 - Voice input on the phone itself: built-in speech recognition (Web Speech API) plus a keyword parser, with typed/keyboard-dictation fallback. No AI model or API key.
 
 **Architecture:**
-- iPad is source of truth, writes to local storage + syncs to Vercel KV
-- Phones read from Vercel KV (read-only in MVP)
+- Each phone keeps a local copy (works offline) and syncs to the household record in Upstash Redis (via `@vercel/kv`)
+- The server merges each upload per item with an atomic compare-and-set, then returns the merged household
 - No accounts, no auth - single household code
 - Manual JSON export for backup
 
@@ -201,7 +206,7 @@ This reduces burden while maintaining useful accuracy.
 
 3. **Data granularity**: Medium - quantity (plenty/some/low) + confidence (sure/unsure)
 
-4. **Sync strategy**: Vercel KV with household code, iPad writes, phones read
+4. **Sync strategy**: household code; both phones write; per-item merge on the server
 
 5. **Backup**: Manual JSON export included in MVP
 
@@ -244,7 +249,7 @@ This reduces burden while maintaining useful accuracy.
 
 ### Phase 3: Polish & Habits (Future)
 - Freshness prompting system (automated prompts based on shelf life)
-- Kiosk mode optimization
+- Phone polish (one-handed layouts, widgets/shortcuts)
 
 ## Guiding Principles for Development
 
@@ -252,7 +257,7 @@ This reduces burden while maintaining useful accuracy.
 2. **Reduce friction at every step** - if it takes more than 3 taps, redesign it
 3. **Make the common case fast** - adding chicken to inventory should be instant
 4. **Surface insights, don't require input** - proactive > reactive
-5. **Embrace the physical context** - this lives on a fridge, design for that
+5. **Embrace the physical context** - this lives on our phones in the kitchen and the store, design for that
 6. **One household, one truth** - no personalization friction
 7. **Patterns over recipes** - flexibility beats precision
 

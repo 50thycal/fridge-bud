@@ -147,9 +147,9 @@ export function InventoryItemCard({ item, onEdit, onDelete }: InventoryItemProps
           transform: `translateX(${swipeX}px)`,
           transition: isSwiping ? 'none' : 'transform 0.2s ease-out',
         }}
-        className={`relative w-full text-left bg-zinc-900 border-2 ${freshnessColors[item.freshness]} rounded-xl p-4 select-none cursor-grab active:cursor-grabbing`}
+        className={`relative w-full text-left bg-zinc-900 border-2 ${freshnessColors[item.freshness]} rounded-xl px-4 py-3 select-none cursor-grab active:cursor-grabbing`}
       >
-        <div className="flex justify-between items-start mb-2">
+        <div className="flex justify-between items-start mb-1">
           <span className="font-semibold text-white text-lg">{item.name}</span>
           <span className="text-zinc-500 text-sm font-mono">{quantityIcons[item.quantity]}</span>
         </div>

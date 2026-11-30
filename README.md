@@ -14,7 +14,7 @@ The app's **Our food catalog** page (`/food`, linked from Home and Meals) displa
 
 ## Development
 
-Next.js 16, React 19, TypeScript, Tailwind, and Vercel KV. Existing inventory, grocery, voice, and household-sync features remain available.
+Next.js 16, React 19, TypeScript, Tailwind, and Upstash Redis (through `@vercel/kv`). Deployed to the Vercel project `fridgebud` and used on our phones. Both phones sync to one household; voice input runs on the phone with no API key.
 
 ```bash
 npm ci
@@ -23,10 +23,10 @@ npm run dev
 
 ```bash
 npm run validate:food
-npm run test:food
+npm test            # food catalog, meal matching, two-phone sync, voice
 npx tsc --noEmit
 npm run build
 npm run lint
 ```
 
-Vercel KV and voice features use their existing server environment configuration; browsing the food catalog needs no credentials or additional database.
+Household sync needs the Redis credentials (`KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`), which Vercel provides when the store is connected. Nothing else needs credentials.
