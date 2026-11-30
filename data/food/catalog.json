@@ -2420,6 +2420,715 @@
           "Confirm whether served as a side or main and whether dressing is purchased or homemade. Filed with supper meals for now."
         ]
       }
+    },
+    {
+      "id": "greek-chicken-souvlaki-bowls",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Greek Chicken Souvlaki Bowls",
+      "description": "25 minutes. High-protein Mediterranean rice bowls with lemon-garlic chicken, vegetables, feta and tzatziki.",
+      "tags": [
+        "chicken",
+        "mediterranean",
+        "greek",
+        "bowl",
+        "high-protein",
+        "quick"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "1 lb chicken breast",
+          "3/4 cup dry rice",
+          "1/2 cucumber",
+          "1 cup cherry tomatoes",
+          "1/4 cup feta",
+          "2 tbsp olive oil",
+          "1 lemon",
+          "2 cloves garlic",
+          "Oregano, salt and pepper",
+          "Tzatziki"
+        ],
+        "steps": [
+          "Cube the chicken and season with olive oil, lemon, garlic and oregano.",
+          "Pan-sear for 8-12 minutes until cooked through.",
+          "Serve over rice with chopped vegetables, feta and tzatziki."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Chicken breast",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Rice",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Cucumber",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Cherry tomatoes",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Feta cheese",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Tzatziki",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Topping"
+        },
+        {
+          "name": "Olive oil",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Marinade"
+        },
+        {
+          "name": "Lemon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Marinade"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Marinade"
+        },
+        {
+          "name": "Oregano",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Salt",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Black pepper",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
+    },
+    {
+      "id": "honey-dijon-salmon-brussels-sprouts",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Honey Dijon Salmon & Brussels Sprouts",
+      "description": "25 minutes. One sheet pan: roasted Brussels sprouts with honey-Dijon-lemon salmon.",
+      "tags": [
+        "salmon",
+        "fish",
+        "sheet-pan",
+        "quick"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "2 salmon fillets",
+          "12 oz Brussels sprouts",
+          "1 tbsp Dijon mustard",
+          "1 tbsp honey",
+          "2 tbsp olive oil",
+          "1/2 lemon",
+          "Garlic, salt and pepper"
+        ],
+        "steps": [
+          "Halve the Brussels sprouts, toss with oil and roast at 425°F for 15 minutes.",
+          "Add the salmon coated in honey, Dijon and lemon.",
+          "Roast another 10-15 minutes until cooked through."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Salmon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Brussels sprouts",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Dijon mustard",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Glaze"
+        },
+        {
+          "name": "Honey",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Glaze"
+        },
+        {
+          "name": "Lemon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Glaze"
+        },
+        {
+          "name": "Olive oil",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Salt",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Black pepper",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
+    },
+    {
+      "id": "creamy-tuscan-chicken",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Creamy Tuscan Chicken",
+      "description": "30 minutes. One skillet: seared chicken in a garlic Parmesan cream sauce with spinach and sun-dried tomatoes.",
+      "tags": [
+        "chicken",
+        "italian",
+        "one-pan",
+        "comfort"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "1 lb chicken breast",
+          "2 cups spinach",
+          "1/4 cup sun-dried tomatoes",
+          "3/4 cup milk",
+          "1/2 cup Parmesan",
+          "1 tbsp butter",
+          "1 tbsp flour",
+          "3 cloves garlic",
+          "Italian seasoning"
+        ],
+        "steps": [
+          "Season and sear the chicken until cooked through, then remove it.",
+          "Cook the garlic, butter and flour together.",
+          "Gradually whisk in the milk, then add the Parmesan, sun-dried tomatoes and spinach.",
+          "Return the chicken and simmer briefly.",
+          "Serve with pasta or rice."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Chicken breast",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Spinach",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Sun-dried tomatoes",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Milk",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Parmesan",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Butter",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Flour",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Italian seasoning",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Pasta",
+          "certainty": "confirmed",
+          "optional": true,
+          "component": "Side",
+          "notes": "Serve with pasta or rice."
+        },
+        {
+          "name": "Rice",
+          "certainty": "confirmed",
+          "optional": true,
+          "component": "Side",
+          "notes": "Serve with pasta or rice."
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
+    },
+    {
+      "id": "lebanese-beef-kofta-bowls",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Lebanese Beef Kofta Bowls",
+      "description": "25 minutes. Middle Eastern spiced beef kofta over rice with cucumber, tomato and lemon-tahini sauce.",
+      "tags": [
+        "beef",
+        "middle-eastern",
+        "bowl",
+        "quick"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "1 lb ground beef",
+          "3/4 cup dry rice",
+          "1/2 red onion",
+          "2 cloves garlic",
+          "1/2 cucumber",
+          "1 tomato",
+          "2 tbsp tahini",
+          "1 lemon",
+          "Cumin, allspice, sumac and parsley"
+        ],
+        "steps": [
+          "Mix the beef with finely chopped onion, garlic and spices.",
+          "Form into small elongated patties and pan-sear until cooked through.",
+          "Serve over rice with the vegetables and a sauce made from tahini, lemon and water."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Ground beef",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Rice",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Red onion",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Cucumber",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Tomatoes",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main",
+          "notes": "1 tomato."
+        },
+        {
+          "name": "Tahini",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Lemon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Cumin",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Allspice",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Sumac",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Parsley",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
+    },
+    {
+      "id": "salmon-piccata",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Salmon Piccata",
+      "description": "20 minutes. Italian-Mediterranean pan-seared salmon with a lemon-caper butter sauce and roasted asparagus.",
+      "tags": [
+        "salmon",
+        "fish",
+        "italian",
+        "quick"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "2 salmon fillets",
+          "2 tbsp capers",
+          "1 lemon",
+          "2 tbsp butter",
+          "2 cloves garlic",
+          "1/4 cup chicken broth",
+          "1 bunch asparagus",
+          "Olive oil, salt and pepper"
+        ],
+        "steps": [
+          "Roast the asparagus with olive oil, salt and pepper.",
+          "Pan-sear the salmon and remove it once cooked.",
+          "Add the butter, garlic, broth, lemon juice and capers to the skillet.",
+          "Reduce the sauce slightly and spoon it over the salmon. Serve with the roasted asparagus."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Salmon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Asparagus",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Capers",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Lemon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Butter",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Chicken broth",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Sauce"
+        },
+        {
+          "name": "Olive oil",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Salt",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Black pepper",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
+    },
+    {
+      "id": "moroccan-spiced-chicken-chickpeas",
+      "kind": "recipe",
+      "status": "saved",
+      "title": "Moroccan Spiced Chicken & Chickpeas",
+      "description": "30 minutes. One skillet, high fiber: spiced chicken simmered with chickpeas and tomatoes, finished with lemon and Greek yogurt.",
+      "tags": [
+        "chicken",
+        "moroccan",
+        "one-pan",
+        "high-fiber"
+      ],
+      "source": {
+        "type": "user-chat",
+        "reference": "ChatGPT recipe suggestions shared by Calvin in chat on 2026-11-30 (recipes 1-6 of 10)",
+        "notes": "Written by ChatGPT for two adults. Calvin asked to add recipes 1-6 to the FridgeBud rotation. Quantities and steps are as supplied."
+      },
+      "notes": [
+        "2026-11-30: added at Calvin's request from ChatGPT suggestions. Not yet cooked by the household; no rating recorded."
+      ],
+      "mealTypes": [
+        "dinner"
+      ],
+      "recipe": {
+        "servings": "2 adults",
+        "ingredients": [
+          "1 lb chicken breast",
+          "1 can chickpeas",
+          "1 can diced tomatoes",
+          "1/2 onion",
+          "2 cloves garlic",
+          "1 lemon",
+          "2 tbsp olive oil",
+          "Cumin, smoked paprika, cinnamon and turmeric",
+          "Greek yogurt"
+        ],
+        "steps": [
+          "Brown the cubed chicken with the onion, garlic and spices.",
+          "Add the chickpeas and tomatoes.",
+          "Simmer for 15 minutes or until the chicken is cooked through.",
+          "Finish with lemon and a spoonful of Greek yogurt."
+        ]
+      },
+      "ingredients": [
+        {
+          "name": "Chicken breast",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Chickpeas",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Diced tomatoes",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Onion",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Garlic",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Olive oil",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Main"
+        },
+        {
+          "name": "Lemon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Finish"
+        },
+        {
+          "name": "Greek yogurt",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Finish"
+        },
+        {
+          "name": "Cumin",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Smoked paprika",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Cinnamon",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        },
+        {
+          "name": "Turmeric",
+          "certainty": "confirmed",
+          "optional": false,
+          "component": "Seasoning"
+        }
+      ],
+      "ingredientReview": {
+        "status": "approved",
+        "notes": [
+          "Ingredient list taken from the complete written recipe Calvin supplied (2026-11-30)."
+        ]
+      }
     }
   ],
   "activeCollectionId": "meals-v2",
@@ -2461,7 +3170,13 @@
         "chicken-pesto-pasta",
         "overnight-oats",
         "egg-taquitos",
-        "caesar-salad"
+        "caesar-salad",
+        "greek-chicken-souvlaki-bowls",
+        "honey-dijon-salmon-brussels-sprouts",
+        "creamy-tuscan-chicken",
+        "lebanese-beef-kofta-bowls",
+        "salmon-piccata",
+        "moroccan-spiced-chicken-chickpeas"
       ]
     }
   ]

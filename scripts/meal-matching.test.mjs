@@ -102,6 +102,15 @@ test('household meals become ready from realistic inventory names', () => {
   assert.deepEqual(plain(fajitas.missing.map(s => s.role)), ['Onion']);
 });
 
+test('confirmed seasonings are assumed on hand, like salt', () => {
+  const entry = meal('spiced', 'Spiced Chicken', [ing('Chicken'), ing('Cumin', 'confirmed', false, 'Seasoning'), ing('Sumac', 'confirmed', false, 'Seasoning'), ing('Tahini', 'confirmed', false, 'Sauce')]);
+  const pattern = catalogEntryToPattern(entry);
+  assert.deepEqual(plain(pattern.requiredSlots.map(s => s.role)), ['Chicken', 'Tahini']);
+  assert.deepEqual(plain(pattern.flexibleSlots.map(s => s.role)), ['Cumin', 'Sumac']);
+  const names = deriveGrocerySuggestions(inventory(['Chicken breast', 'Spices']), [pattern]).map(s => s.name);
+  assert.deepEqual(plain(names), ['Tahini']);
+});
+
 test('draft ingredients never become grocery suggestions', () => {
   const household = getHouseholdMealPatterns(fixture);
   const names = deriveGrocerySuggestions(inventory(['Chicken thighs', 'Peppers', 'Tortillas']), household).map(s => s.name);

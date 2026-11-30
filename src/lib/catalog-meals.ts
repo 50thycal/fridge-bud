@@ -14,6 +14,13 @@ export function isPantryStaple(name: string): boolean {
   return PANTRY_STAPLES.some(staple => itemMatchesIngredient(staple, name) && itemMatchesIngredient(name, staple));
 }
 
+// Dried herbs and spices (the "Seasoning" component) are assumed to be in the
+// spice cabinet, like salt: the inventory usually tracks them as one "Spices"
+// item, so they never block a meal or land on the grocery list.
+function isSeasoning(ingredient: { component: string }): boolean {
+  return ingredient.component.trim().toLowerCase() === 'seasoning';
+}
+
 export function inferCategory(name: string): IngredientCategory | undefined {
   return commonItems.find(item => itemMatchesIngredient(name, item.name))?.category;
 }
@@ -56,7 +63,8 @@ function toSlot(ingredient: CatalogIngredient, optional: boolean): IngredientSlo
 // - confirmed, non-optional ingredients are required (they decide "ready");
 // - draft ingredients are flexible: they add to the score and are shown as
 //   unconfirmed, but never block readiness or create grocery suggestions;
-// - pantry staples (salt, pepper, olive oil) are flexible even when confirmed;
+// - pantry staples (salt, pepper, olive oil) and "Seasoning" ingredients are
+//   flexible even when confirmed;
 // - optional ingredients (bacon, honey) are upgrades.
 export function catalogEntryToPattern(entry: FoodEntry): MealPattern | null {
   if (entry.status === 'archived') return null;
@@ -81,7 +89,7 @@ export function catalogEntryToPattern(entry: FoodEntry): MealPattern | null {
     for (const ingredient of mergeIngredients(entry.ingredients)) {
       if (ingredient.optional) {
         optionalUpgrades.push(toSlot(ingredient, true));
-      } else if (ingredient.certainty === 'draft' || isPantryStaple(ingredient.name)) {
+      } else if (ingredient.certainty === 'draft' || isPantryStaple(ingredient.name) || isSeasoning(ingredient)) {
         flexibleSlots.push(toSlot(ingredient, true));
       } else {
         requiredSlots.push(toSlot(ingredient, false));
