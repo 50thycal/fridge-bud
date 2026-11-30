@@ -31,7 +31,7 @@ Sauces and seasonings need variant decisions: do not require both purchased pest
 The app derives a matchable meal from each entry in the active collection on every build (`src/lib/catalog-meals.ts`); nothing is copied into device storage, so a merged audit reaches every device after deploy.
 
 - Confirmed, non-optional ingredients are **required**: they decide whether a meal is ready, one ingredient away, or needs shopping, and only they become grocery suggestions.
-- `draft` ingredients and pantry staples (salt, black pepper, olive oil, water) add to the score and are listed as "not yet confirmed"; they never block a meal or reach the grocery list.
+- `draft` ingredients, pantry staples (salt, black pepper, olive oil, water) and ingredients with `component: "Seasoning"` (dried herbs and spices) add to the score and are listed as "not yet confirmed"; they never block a meal or reach the grocery list.
 - `optional` ingredients are upgrades.
 - When an entry has an explicit `ingredients` list, it replaces any legacy `pattern` template for matching.
 

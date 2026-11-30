@@ -110,9 +110,13 @@ test('Meals V2 is the active household list and preserves the original reference
   assert.equal(catalog.activeCollectionId, 'meals-v2');
   const active = catalog.collections.find(list => list.id === catalog.activeCollectionId);
   assert.equal(active.title, 'Meals V2');
-  assert.equal(active.entryIds.length, 11);
+  // The 11 household meals Calvin listed come first; saved recipes follow.
   const meals = active.entryIds.map(id => catalog.entries.find(entry => entry.id === id));
-  assert.deepEqual(meals.map(meal => meal.preparedBy), ['Calvin','Calvin','Calvin','Calvin','Zoe','Zoe','Zoe','Zoe','Calvin','Zoe','Zoe']);
+  const household = meals.filter(entry => entry.kind !== 'recipe');
+  assert.equal(household.length, 11);
+  assert.deepEqual(meals.slice(0, 11), household);
+  assert.deepEqual(household.map(meal => meal.preparedBy), ['Calvin','Calvin','Calvin','Calvin','Zoe','Zoe','Zoe','Zoe','Calvin','Zoe','Zoe']);
+  assert(meals.filter(entry => entry.kind === 'recipe').every(entry => entry.recipe.steps.length > 0 && entry.ingredients.every(i => i.certainty === 'confirmed')));
   const original = catalog.collections.find(list => list.id === 'original-meals');
   assert.equal(original.entryIds.length, 17);
   assert.deepEqual(active.entryIds.filter(id => original.entryIds.includes(id)), ['mediterranean-chicken-salad']);
@@ -120,8 +124,8 @@ test('Meals V2 is the active household list and preserves the original reference
     c => c.collections[1].entryIds.push('missing-meal'),
     c => c.collections[1].entryIds.push(c.collections[1].entryIds[0]),
     c => c.activeCollectionId = 'missing-list',
-    c => c.entries.at(-1).preparedBy = 'unknown',
-    c => c.entries.at(-1).meal.components = [],
+    c => c.entries.findLast(entry => entry.kind === 'meal').preparedBy = 'unknown',
+    c => c.entries.findLast(entry => entry.kind === 'meal').meal.components = [],
   ]) {
     const invalid = clone(catalog); mutate(invalid);
     assert.throws(() => validateCatalog(invalid));
@@ -131,7 +135,8 @@ test('Meals V2 is the active household list and preserves the original reference
 
 test('household ingredients retain explicit greens, breakfast variants, and pending audit without approving suggestions', () => {
   const active = catalog.collections.find(list => list.id === catalog.activeCollectionId);
-  const meals = active.entryIds.map(id => catalog.entries.find(entry => entry.id === id));
+  // Household meals still awaiting Calvin's audit (saved recipes are written out in full).
+  const meals = active.entryIds.map(id => catalog.entries.find(entry => entry.id === id)).filter(entry => entry.kind !== 'recipe');
   assert.equal(meals.filter(meal => meal.mealTypes.includes('breakfast')).length, 2);
   assert.equal(meals.filter(meal => meal.mealTypes.includes('dinner')).length, 9);
   assert(meals.every(meal => meal.ingredientReview.status === 'needs-audit'));
