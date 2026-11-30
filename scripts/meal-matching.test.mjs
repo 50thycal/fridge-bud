@@ -1,33 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import ts from 'typescript';
-
-// Load TypeScript modules from src/ without a bundler: transpile to CommonJS and
-// resolve relative and "@/" imports between them.
-function loadModule(entry) {
-  const cache = new Map();
-  const load = file => {
-    if (cache.has(file)) return cache.get(file).exports;
-    if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
-    const mod = { exports: {} };
-    cache.set(file, mod);
-    const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-    }).outputText;
-    const require = spec => {
-      const base = spec.startsWith('@/') ? path.join('src', spec.slice(2)) : path.join(path.dirname(file), spec);
-      const resolved = [base, `${base}.ts`, `${base}.tsx`].find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
-      if (!resolved) throw new Error(`Cannot resolve ${spec} from ${file}`);
-      return load(resolved);
-    };
-    vm.runInNewContext(js, { module: mod, exports: mod.exports, require, console });
-    return mod.exports;
-  };
-  return load(entry);
-}
+import { loadModule, plain } from './lib/load-ts.mjs';
 
 const { itemMatchesIngredient, ingredientKey } = loadModule('src/lib/ingredient-match.ts');
 const { getHouseholdMealPatterns, catalogEntryToPattern, suggestionPatterns, deviceMealPatterns } = loadModule('src/lib/catalog-meals.ts');
@@ -39,8 +13,6 @@ const inventory = names => names.map(name => ({
   id: `item-${nextId++}`, name, category: 'other', location: 'fridge', quantity: 'some',
   freshness: 'good', confidence: 'sure', addedAt: 0, updatedAt: 0,
 }));
-// Values created inside the vm context have a different Array prototype.
-const plain = value => JSON.parse(JSON.stringify(value));
 const byName = (opportunities, name) => opportunities.find(o => o.pattern.name === name);
 
 test('ingredient names match common inventory phrasing', () => {

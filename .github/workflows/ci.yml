@@ -24,8 +24,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Validate food catalog
         run: npm run validate:food
-      - name: Food and meal-matching tests
-        run: npm run test:food
+      - name: Tests (food catalog, meal matching, two-phone sync)
+        run: npm test
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Production build

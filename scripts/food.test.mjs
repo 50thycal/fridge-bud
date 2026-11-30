@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import vm from 'node:vm';
-import ts from 'typescript';
 import { validateCatalog } from './validate-food.mjs';
 import { runFoodPr } from './food-pr.mjs';
+import { loadModule } from './lib/load-ts.mjs';
 
 const catalog = JSON.parse(fs.readFileSync('data/food/catalog.json', 'utf8'));
 const clone = value => structuredClone(value);
@@ -36,10 +35,8 @@ test('reject duplicate IDs, incomplete recipes, invalid slots, and field typos',
 function storageHarness() {
   const values = new Map();
   const localStorage = { getItem: key => values.get(key) ?? null, setItem: (key,value) => values.set(key,value), removeItem: key => values.delete(key) };
-  const exports = {};
-  const js = ts.transpileModule(fs.readFileSync('src/lib/storage.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-  vm.runInNewContext(js, {exports, window:{}, localStorage, setTimeout: () => 0, fetch: async () => ({ok:true}), console});
-  return {storage:exports, localStorage};
+  const storage = loadModule('src/lib/storage.ts', {window:{}, localStorage, setTimeout: () => 0, clearTimeout: () => {}, fetch: async () => ({ok:true, json: async () => ({})})});
+  return {storage, localStorage};
 }
 
 test('backup round-trip restores custom meals, older backups preserve them, meals-only export omits household data', () => {

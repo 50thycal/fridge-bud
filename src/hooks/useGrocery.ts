@@ -9,6 +9,7 @@ import {
   removeGroceryItem,
   clearCheckedGroceryItems,
   getMealPatterns,
+  DATA_CHANGED_EVENT,
 } from '@/lib/storage';
 import { deriveGrocerySuggestions } from '@/lib/matching';
 import { householdMealPatterns } from '@/data/meal-patterns';
@@ -22,6 +23,11 @@ export function useGrocery(inventory: InventoryItem[]) {
   useEffect(() => {
     setItems(getGroceryItems());
     setLoading(false);
+
+    // Another phone's changes arrived through sync.
+    const reload = () => setItems(getGroceryItems());
+    window.addEventListener(DATA_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, reload);
   }, []);
 
   // Add item (returns null if already exists)

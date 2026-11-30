@@ -37,5 +37,5 @@ Calvin wants this repository to be the shared source for food conversations acro
 ## Checks
 
 - Food content: `npm run validate:food` and `npm run test:food`.
-- App changes: also run TypeScript and the production build. Report any pre-existing lint failures separately.
+- App changes: also run `npm test` (includes the two-phone sync tests), TypeScript, and the production build. Report any pre-existing lint failures separately.
 - Do not claim a PR merged or app deployed until that state is verified.

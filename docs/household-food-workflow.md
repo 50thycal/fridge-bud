@@ -7,7 +7,7 @@ Status: Calvin approved this direction on 2026-10-22. This document records requ
 - Keep recipes and Meals V2 in the GitHub food catalog. Keep live inventory, raw photos, meal activity, credentials, and account membership in a private shared backend, outside this public repository.
 - Give Calvin and Zoe individual authenticated identities linked to the same household. Both can read and update the household from the app and from their own supported, connected ChatGPT sessions. Do not rely on shared chat memory or require Zoe to use Calvin's ChatGPT account.
 - Implement an authenticated integration (for example, an OAuth-protected MCP app) with household-scoped read/write tools. Check the actual connection and distribution capabilities of both accounts before claiming access works in every session. Each person must connect/sign in independently; no account is connected by this document.
-- Enforce membership server-side. Record who made each update, support revocation, and keep credentials out of chat and public source. The existing short household code and last-write-wins whole-state sync are not the final authorization or concurrency design.
+- Enforce membership server-side. Record who made each update, support revocation, and keep credentials out of chat and public source. The short household code is not the final authorization design. Sync now merges per record (newest timestamp wins, deletions kept as tombstones for 30 days) with an atomic compare-and-set on the server, so two phones no longer overwrite each other; an inventory event ledger is still the target for cooked-meal deductions.
 
 ## Automatic consumption when a meal is cooked
 
