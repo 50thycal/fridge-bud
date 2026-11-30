@@ -8,7 +8,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // Opaque status bar: iOS starts the app below it. "black-translucent"
+    // drew the app under the clock and mis-sized the viewport, leaving a gap
+    // under the bottom navigation on iPhone home-screen installs.
+    statusBarStyle: "black",
     title: "FridgeBud",
   },
 };
@@ -19,7 +22,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#22c55e",
+  themeColor: "#09090b",
 };
 
 export default function RootLayout({
